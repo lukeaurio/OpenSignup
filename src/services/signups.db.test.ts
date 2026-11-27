@@ -11,6 +11,7 @@ import { OTHER_LOCALE } from '@/i18n/testing/locales';
 import { ship, shipOnlyEnglish } from '@/i18n/testing/ship';
 import { getTranslator } from '@/i18n/translator';
 import { makeId } from '@/lib/ids';
+import { customizeSignupTheme } from '@/lib/signup-theme';
 import { WORKSPACE_LIST_LIMIT } from '@/schemas/signups';
 import type { Actor, WorkspaceRole } from '@/lib/policy';
 import type { SignupTemplate } from '@/lib/signup-templates';
@@ -806,6 +807,47 @@ describe('signups service (db)', () => {
   });
 
   describe('listSignupsForWorkspace', () => {
+    it('omits only banner bytes from custom themes, leaving the stored detail intact', async () => {
+      const listFx = await setupWorkspace();
+      try {
+        const created = await createSignup(
+          listFx.db,
+          listFx.actor,
+          listFx.workspaceId,
+          validCreateInput('Theme'),
+        );
+        if (!created.ok) throw new Error('setup failed');
+        const theme = {
+          ...customizeSignupTheme('classic'),
+          banner: 'data:image/jpeg;base64,large',
+        };
+        const settings = { ...created.value.settings, theme, locale: 'en' };
+        await listFx.db.update(signups).set({ settings }).where(eq(signups.id, created.value.id));
+
+        const listed = await listSignupsForWorkspace(listFx.db, listFx.actor, listFx.workspaceId);
+        const detail = await getSignupForOrganizer(listFx.db, listFx.actor, created.value.id);
+        if (!listed.ok || !detail.ok) throw new Error('read failed');
+        const { banner: _banner, ...withoutBanner } = theme;
+        expect(listed.value[0]).toEqual({
+          ...created.value,
+          settings: { ...settings, theme: withoutBanner },
+        });
+        expect(detail.value.settings).toEqual(settings);
+
+        for (const other of ['classic', { ...theme, banner: null }] as const) {
+          await listFx.db
+            .update(signups)
+            .set({ settings: { ...settings, theme: other } })
+            .where(eq(signups.id, created.value.id));
+          const result = await listSignupsForWorkspace(listFx.db, listFx.actor, listFx.workspaceId);
+          if (!result.ok) throw new Error('read failed');
+          expect(result.value[0]?.settings).toEqual({ ...settings, theme: other });
+        }
+      } finally {
+        await teardownWorkspace(listFx.db, listFx.workspaceId, listFx.organizerId);
+      }
+    });
+
     it('returns workspace signups newest-first and supports status filter', async () => {
       const listFx = await setupWorkspace();
       try {
@@ -1720,6 +1762,69 @@ describe('signups service (db)', () => {
         field: 'settings.locale',
         received: tooLong,
       });
+    });
+  });
+
+  describe('theme presets', () => {
+    const asRole = (role: WorkspaceRole): Actor => {
+      if (fx.actor.kind !== 'organizer') throw new Error('setup failed');
+      return { ...fx.actor, workspaceRoles: { [fx.workspaceId]: role } };
+    };
+
+    it('persists presets and clears without losing other settings or blocking editors', async () => {
+      const created = await createSignup(fx.db, fx.actor, fx.workspaceId, {
+        ...validCreateInput('Themed signup'),
+        settings: { theme: 'boho-christmas', requireEmail: false },
+      });
+      if (!created.ok) throw new Error('setup failed');
+      expect(created.value.settings.theme).toBe('boho-christmas');
+
+      const edited = await updateSignup(fx.db, asRole('editor'), created.value.id, {
+        settings: { sendReminders: false },
+      });
+      expect(edited).toMatchObject({
+        ok: true,
+        value: {
+          settings: { theme: 'boho-christmas', requireEmail: false, sendReminders: false },
+        },
+      });
+
+      for (const theme of ['classic', 'boho-christmas', null]) {
+        const result = await updateSignup(fx.db, asRole('admin'), created.value.id, {
+          settings: { theme },
+        });
+        expect(result.ok, JSON.stringify(result)).toBe(true);
+        const [stored] = await fx.db.select().from(signups).where(eq(signups.id, created.value.id));
+        expect(stored?.settings).toMatchObject({ requireEmail: false, sendReminders: false });
+        if (theme === null) expect(stored?.settings).not.toHaveProperty('theme');
+        else expect(stored?.settings.theme).toBe(theme);
+      }
+    });
+
+    it('does not persist refused editor writes or invalid presets', async () => {
+      const created = await createSignup(fx.db, fx.actor, fx.workspaceId, {
+        ...validCreateInput('Protected theme'),
+        settings: { theme: 'boho-christmas' },
+      });
+      if (!created.ok) throw new Error('setup failed');
+      for (const theme of ['classic', null]) {
+        await expect(
+          updateSignup(fx.db, asRole('editor'), created.value.id, { settings: { theme } }),
+        ).rejects.toMatchObject({ serviceError: { code: 'forbidden' } });
+      }
+      for (const theme of ['unknown', 7, { name: 'theme.css' }]) {
+        const input = { ...validCreateInput('Invalid theme'), settings: { theme } };
+        const expected = {
+          ok: false,
+          error: { code: 'invalid_input', field: 'settings.theme' },
+        };
+        expect(await createSignup(fx.db, fx.actor, fx.workspaceId, input)).toMatchObject(expected);
+        expect(await updateSignup(fx.db, fx.actor, created.value.id, input)).toMatchObject(
+          expected,
+        );
+      }
+      const [stored] = await fx.db.select().from(signups).where(eq(signups.id, created.value.id));
+      expect(stored?.settings).toEqual(created.value.settings);
     });
   });
 

@@ -88,9 +88,18 @@ export const UNREAD_SETTINGS = {
  */
 function settingsOut(settings: SignupRow['settings']) {
   if (!settings || typeof settings !== 'object') return settings;
-  return Object.fromEntries(
+  const result: Record<string, unknown> = Object.fromEntries(
     Object.entries(settings).filter(([key]) => !Object.hasOwn(UNREAD_SETTINGS, key)),
   );
+  if (
+    result.theme &&
+    typeof result.theme === 'object' &&
+    'banner' in result.theme &&
+    typeof result.theme.banner === 'string'
+  ) {
+    result.theme = { ...result.theme, banner: '[image omitted]' };
+  }
+  return result;
 }
 
 /** The detail shape: everything the organizer can edit. */

@@ -7,6 +7,7 @@ import { BUILD_TAB_NAMESPACES } from '@/components/build-wysiwyg/client-namespac
 import { OTHER_LOCALE } from '@/i18n/testing/locales';
 import { ship, shipOnlyEnglish } from '@/i18n/testing/ship';
 import { messagesFor } from '@/i18n/translator';
+import { customizeSignupTheme } from '@/lib/signup-theme';
 
 // Unit tests have no server environment. The instance sets no language
 // unless a test sets one. Text comes from the catalog in English, and as a
@@ -87,6 +88,16 @@ afterEach(() => {
 });
 
 describe('Build tab: the signup’s language', () => {
+  it('does not serialize the unused theme into the Build tab', async () => {
+    stored.settings = {
+      theme: { ...customizeSignupTheme('classic'), banner: 'data:image/jpeg;base64,SECRET' },
+      groupByFieldRefs: ['date'],
+    };
+    await handedDown();
+    expect(builder.props?.initialSettings).toMatchObject({ groupByFieldRefs: ['date'] });
+    expect(builder.props?.initialSettings).not.toHaveProperty('theme');
+  });
+
   it('hands down English, and English defaults, for an English signup', async () => {
     expect(await handedDown()).toEqual({
       locale: 'en',

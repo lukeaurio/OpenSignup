@@ -80,6 +80,7 @@ function settingsForm(choices: {
   requireEmail: 'required' | 'optional';
   requireEmailShown: 'required' | 'optional';
   language?: { locale: string | null; shown: string };
+  theme?: { value: string | null; shown: string };
 }): FormData {
   const form = new FormData();
   form.set('requireEmail', choices.requireEmail);
@@ -87,6 +88,10 @@ function settingsForm(choices: {
   if (choices.language) {
     if (choices.language.locale !== null) form.set('locale', choices.language.locale);
     form.set('localeShown', choices.language.shown);
+  }
+  if (choices.theme) {
+    if (choices.theme.value !== null) form.set('theme', choices.theme.value);
+    form.set('themeShown', choices.theme.shown);
   }
   return form;
 }
@@ -217,6 +222,86 @@ describe('saveSignupSettingsAction (db)', () => {
       }),
     );
     expect(await stored()).toEqual({ ...before, locale: 'sv' });
+  });
+
+  it.each(['owner', 'admin'] as const)(
+    'saves theme, email and language together for an %s',
+    async (role) => {
+      ship('participant', ['en', 'sv']);
+      session.actor = { ...owner, workspaceRoles: { [workspaceId]: role } };
+      const before = await updates();
+      expect(
+        await save(
+          settingsForm({
+            requireEmail: 'optional',
+            requireEmailShown: 'required',
+            language: { locale: 'sv', shown: 'en' },
+            theme: { value: 'boho-christmas', shown: 'classic' },
+          }),
+        ),
+      ).toBe(`${settingsUrl()}?saved=1`);
+      expect(await stored()).toMatchObject({
+        requireEmail: false,
+        locale: 'sv',
+        theme: 'boho-christmas',
+      });
+      expect(await updates()).toBe(before + 1);
+    },
+  );
+
+  it('keeps a concurrent theme change when the submitted selection is unchanged', async () => {
+    const before = await stored();
+    const elsewhere = await updateSignup(db, owner, signupId, {
+      settings: { theme: 'boho-christmas' },
+    });
+    if (!elsewhere.ok) throw new Error(elsewhere.error.message);
+    expect(
+      await save(
+        settingsForm({
+          requireEmail: 'optional',
+          requireEmailShown: 'required',
+          theme: { value: 'classic', shown: 'classic' },
+        }),
+      ),
+    ).toBe(`${settingsUrl()}?saved=1`);
+    expect(await stored()).toEqual({ ...before, theme: 'boho-christmas', requireEmail: false });
+  });
+
+  it.each([
+    { value: null, shown: 'classic' },
+    { value: '', shown: 'classic' },
+    { value: 'unknown', shown: 'classic' },
+    { value: 'unknown', shown: 'unknown' },
+  ])('refuses a missing or bad theme %j without saving other settings', async (theme) => {
+    const before = await stored();
+    const updatesBefore = await updates();
+    expect(
+      await save(settingsForm({ requireEmail: 'optional', requireEmailShown: 'required', theme })),
+    ).toBe(refused());
+    expect(await stored()).toEqual(before);
+    expect(await updates()).toBe(updatesBefore);
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it('refuses an editor’s forged theme change but still saves their other settings', async () => {
+    const before = await stored();
+    session.actor = { ...owner, workspaceRoles: { [workspaceId]: 'editor' } };
+    expect(
+      await save(
+        settingsForm({
+          requireEmail: 'optional',
+          requireEmailShown: 'required',
+          theme: { value: 'boho-christmas', shown: 'classic' },
+        }),
+      ),
+    ).toBe(`${settingsUrl()}?error=forbidden`);
+    expect(await stored()).toEqual(before);
+    expect(revalidatePath).not.toHaveBeenCalled();
+
+    expect(
+      await save(settingsForm({ requireEmail: 'optional', requireEmailShown: 'required' })),
+    ).toBe(`${settingsUrl()}?saved=1`);
+    expect(await stored()).toEqual({ ...before, requireEmail: false });
   });
 
   it('sends only what changed, so it keeps a language changed after the tab loaded', async () => {

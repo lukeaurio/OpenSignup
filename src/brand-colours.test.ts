@@ -26,10 +26,21 @@ function sourceFiles(dir: string): string[] {
 
 const { brand } = config.theme.extend.colors;
 
+function fallbackHex(token: string): string {
+  const rgb = token.match(/,\s*(\d+) (\d+) (\d+)\)/);
+  if (!rgb) throw new Error(`Missing RGB fallback: ${token}`);
+  return `#${rgb
+    .slice(1)
+    .map((n) => Number(n).toString(16).padStart(2, '0'))
+    .join('')}`;
+}
+
 describe('blue buttons', () => {
   it('keep white text at 4.5:1 or more, at rest and on hover', () => {
-    expect(contrast('#ffffff', brand.DEFAULT)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#ffffff', brand.hover)).toBeGreaterThanOrEqual(4.5);
+    expect(fallbackHex(brand.DEFAULT)).toBe('#1f6feb');
+    expect(fallbackHex(brand.hover)).toBe('#1658c4');
+    expect(contrast('#ffffff', fallbackHex(brand.DEFAULT))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#ffffff', fallbackHex(brand.hover))).toBeGreaterThanOrEqual(4.5);
   });
 
   it('darken on hover rather than brighten', () => {
@@ -50,5 +61,34 @@ describe('blue buttons', () => {
       return /\[(?:#1f6feb|#1658c4)\]/i.test(readFileSync(file, 'utf8'));
     });
     expect(offenders.map((file) => path.relative(__dirname, file))).toEqual([]);
+  });
+});
+
+describe('Boho Christmas colours', () => {
+  const css = readFileSync(path.join(__dirname, 'app/globals.css'), 'utf8');
+  function colour(name: string): string {
+    const match = css.match(new RegExp(`--signup-${name}: (\\d+) (\\d+) (\\d+);`));
+    if (!match) throw new Error(`Missing theme colour: ${name}`);
+    return `#${match
+      .slice(1)
+      .map((n) => Number(n).toString(16).padStart(2, '0'))
+      .join('')}`;
+  }
+
+  it('keeps button text readable at rest and on hover', () => {
+    for (const token of ['brand', 'brand-hover']) {
+      expect(contrast('#ffffff', colour(token))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('keeps small text readable on warm surfaces', () => {
+    for (const text of ['ink', 'ink-muted', 'ink-soft', 'brand', 'brand-hover', 'danger']) {
+      for (const surface of ['surface', 'surface-raised']) {
+        expect(
+          contrast(colour(text), colour(surface)),
+          `${text} on ${surface}`,
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
 });

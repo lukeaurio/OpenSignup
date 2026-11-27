@@ -11,7 +11,12 @@ import type { SlotFieldDefinition } from '@/schemas/slot-fields';
 import { COMMIT_DIALOG_NAMESPACES } from './client-namespaces';
 import { ACTION_SIZING } from './slot-format';
 import { toSignupViewSignup, toSignupViewSlots } from './public-signup';
-import { SignupViewBody, type SignupViewField, type SignupViewSlot } from './signup-view';
+import SignupView, {
+  SignupViewBody,
+  toSignupViewProps,
+  type SignupViewField,
+  type SignupViewSlot,
+} from './signup-view';
 
 // Only the 'live' tests mount the real CommitDialog, which calls useRouter().
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
@@ -71,6 +76,79 @@ const SIGNUP = {
   requireEmail: true,
   sendReminders: true,
 };
+
+const CUSTOM_THEME = {
+  kind: 'custom' as const,
+  background: '#101820',
+  surface: '#1f2933',
+  text: '#f5f7fa',
+  accent: '#f6c344',
+  headingFont: 'serif' as const,
+  bodyFont: 'sans' as const,
+  pattern: 'dots' as const,
+  corners: 'round' as const,
+  ornament: 'stars' as const,
+  banner: 'data:image/jpeg;base64,/9j/2Q==',
+};
+
+describe('signup themes', () => {
+  it('scopes a custom theme and renders its decorative banner', () => {
+    const { container } = render(
+      <SignupView
+        theme={CUSTOM_THEME}
+        signup={SIGNUP}
+        fields={FIELDS}
+        groupByRef={null}
+        slots={SLOTS}
+        slug="example"
+        locale="en"
+        mode="preview"
+        organizerLocale="en"
+      />,
+    );
+    const scope = container.firstElementChild;
+    expect(scope).toHaveAttribute('data-signup-theme', 'custom');
+    expect(scope).toHaveAttribute('data-theme-pattern', 'dots');
+    expect(scope).toHaveAttribute('data-theme-corners', 'round');
+    expect(scope).toHaveStyle({ '--signup-surface': '16 24 32' });
+    expect(screen.getByRole('presentation')).toHaveAttribute('src', CUSTOM_THEME.banner);
+    expect(screen.getByText('✦ · ✧ · ✦')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('shares the saved preset with both the live view and preview', () => {
+    const props = toSignupViewProps({
+      ...SIGNUP,
+      slug: 'christmas',
+      closesAt: null,
+      fields: [],
+      slots: [],
+      settings: { theme: 'boho-christmas' },
+    });
+    expect(props.theme).toBe('boho-christmas');
+    const { container } = render(
+      <SignupView {...props} locale="en" mode="preview" organizerLocale="en" />,
+    );
+    expect(container.firstElementChild).toHaveAttribute('data-signup-theme', 'boho-christmas');
+    expect(container.querySelector('.christmas-sprig')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByRole('heading', { level: 1, name: SIGNUP.title })).toBeVisible();
+  });
+
+  it('keeps Classic undecorated when no theme was saved', () => {
+    const { container } = render(
+      <SignupView
+        signup={SIGNUP}
+        fields={FIELDS}
+        groupByRef={null}
+        slots={SLOTS}
+        slug="example"
+        locale="en"
+        mode="showcase"
+      />,
+    );
+    expect(container.firstElementChild).toHaveAttribute('data-signup-theme', 'classic');
+    expect(container.querySelector('.christmas-sprig')).toBeNull();
+  });
+});
 
 describe('<SignupViewBody mode="showcase" />', () => {
   it('renders the row action as an inert span styled like the active button', () => {

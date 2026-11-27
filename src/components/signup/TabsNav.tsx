@@ -38,7 +38,7 @@ export function TabsNav({ signupId, counts, labels }: TabsNavProps) {
   const slots = useSlotCount() ?? counts.slots;
 
   const activeTab: TabId = (() => {
-    const segment = pathname.split('/').pop() ?? '';
+    const segment = pathname.split('/')[4] ?? '';
     const match = TABS.find((id) => id === segment);
     return match ?? 'build';
   })();

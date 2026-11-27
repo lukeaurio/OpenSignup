@@ -371,6 +371,14 @@
         "legend": "Sprache der Liste",
         "help": "Die Seite und die E-Mails dieser Liste zeigen Schaltflächen, Meldungen und Datumsangaben in dieser Sprache. Schreib Titel und Aufgaben in derselben Sprache. Wer schon eingetragen ist, sieht die Liste ebenfalls in der neuen Sprache."
       },
+      "theme": {
+        "legend": "Design der Liste",
+        "classic": "Klassisch",
+        "boho-christmas": "Boho-Weihnachten",
+        "custom": "Eigenes Design",
+        "design": "Designeditor",
+        "help": "Gilt für die Seite, die du teilst, für Aufgabengruppen und für die Seiten für Teilnehmende."
+      },
       "reminders": {
         "title": "Erinnerungen",
         "on": "Teilnehmende, die eine E-Mail-Adresse angeben, bekommen {hours, plural, =24 {am Tag vor} one {# Stunde vor} other {# Stunden vor}} ihrer Aufgabe eine Erinnerung (laut Feld „{label}“). Um Erinnerungen auszuschalten, öffne im Tab „Inhalt“ die „Felder“ und wähle „{label}“.",
@@ -388,6 +396,59 @@
         "confirm": "Ja, Liste löschen",
         "deleting": "Wird gelöscht…",
         "cancel": "Abbrechen"
+      }
+    },
+    "themeDesigner": {
+      "back": "Zurück zu den Einstellungen der Liste",
+      "description": "Wähle eine Vorlage oder gestalte dein eigenes Design. Teilnehmende sehen Änderungen erst, wenn du speicherst.",
+      "startingPoint": "Ausgangspunkt",
+      "colors": "Farben",
+      "background": "Seitenhintergrund",
+      "surface": "Kartenhintergrund",
+      "text": "Textfarbe",
+      "accent": "Akzentfarbe",
+      "hex": "{color} (Hex-Code)",
+      "fonts": "Schriften",
+      "headingFont": "Schrift für Überschriften",
+      "bodyFont": "Schrift für Fließtext",
+      "pattern": "Hintergrundmuster",
+      "corners": "Kartenecken",
+      "ornament": "Verzierung",
+      "banner": "Titelbild",
+      "uploadBanner": "Bild auswählen",
+      "removeBanner": "Bild entfernen",
+      "bannerNote": "JPEG, PNG oder WebP, bis zu 8 MB. Dein Browser erstellt eine kleinere Kopie. Alle, die die Liste öffnen können, sehen das Bild. Schreib wichtige Informationen in den Text der Liste.",
+      "preview": "Live-Vorschau",
+      "previewGroup": "Beispielaufgabe",
+      "previewStatus": "2 Plätze frei",
+      "previewCta": "Eintragen",
+      "contrastWarning": "Wähle eine Textfarbe, die sich von beiden Hintergründen deutlicher abhebt.",
+      "save": "Design speichern",
+      "reset": "Nicht gespeicherte Änderungen rückgängig machen",
+      "invalidImage": "Wähle ein Bild im Format JPEG, PNG oder WebP.",
+      "imageTooLarge": "Wähle ein Bild, das kleiner als 8 MB ist.",
+      "imageProcessingFailed": "Das Bild konnte nicht vorbereitet werden. Versuch es mit einem anderen.",
+      "none": "Keins",
+      "font": {
+        "sans": "Ohne Serifen",
+        "serif": "Mit Serifen",
+        "rounded": "Abgerundet",
+        "mono": "Feste Zeichenbreite"
+      },
+      "patternOption": {
+        "dots": "Punkte",
+        "grid": "Raster",
+        "stripes": "Streifen"
+      },
+      "corner": {
+        "soft": "Leicht gerundet",
+        "round": "Stark gerundet",
+        "square": "Eckig"
+      },
+      "ornamentOption": {
+        "sprig": "Zweig",
+        "stars": "Sterne",
+        "hearts": "Herzen"
       }
     },
     "saveNotice": {

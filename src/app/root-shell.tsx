@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import { openGraphLocale, type CatalogLocale } from '@/i18n/config';
 import { SHARE_IMAGES } from '@/lib/seo';
 import { APP_ORIGIN, INSTANCE_NAME } from '@/lib/site-config';
+import type { SignupTheme } from '@/lib/signup-theme';
+import { themeScope } from '@/lib/signup-theme-style';
 import { inter } from './fonts';
 import './globals.css';
 
@@ -68,9 +70,22 @@ export const rootViewport: Viewport = {
 };
 
 /** The `<html>` and `<body>` every root layout renders, in the page's language. */
-export function RootShell({ lang, children }: { lang: CatalogLocale; children: React.ReactNode }) {
+export function RootShell({
+  lang,
+  theme,
+  children,
+}: {
+  lang: CatalogLocale;
+  theme?: SignupTheme;
+  children: React.ReactNode;
+}) {
   return (
-    <html lang={lang} className={inter.variable} suppressHydrationWarning>
+    <html
+      lang={lang}
+      {...(theme ? themeScope(theme) : {})}
+      className={inter.variable}
+      suppressHydrationWarning
+    >
       <body className="min-h-screen bg-surface text-ink antialiased">{children}</body>
     </html>
   );

@@ -371,6 +371,14 @@
         "legend": "Signup language",
         "help": "This signup's page and emails use it for buttons, messages and dates. Write your title and slots in the same language. People who already signed up see it in the new language too."
       },
+      "theme": {
+        "legend": "Signup theme",
+        "classic": "Classic",
+        "boho-christmas": "Boho Christmas",
+        "custom": "Custom theme",
+        "design": "Theme designer",
+        "help": "Applies to this signup's shared page, slot groups and participant pages."
+      },
       "reminders": {
         "title": "Reminders",
         "on": "People who give an email get a reminder {hours, plural, =24 {the day before} one {# hour before} other {# hours before}} their slot's {label}. To turn reminders off, open Fields on the Build tab and choose {label}.",
@@ -388,6 +396,59 @@
         "confirm": "Yes, delete signup",
         "deleting": "Deleting…",
         "cancel": "Cancel"
+      }
+    },
+    "themeDesigner": {
+      "back": "Back to signup settings",
+      "description": "Start with a preset or make it your own. Changes aren't visible to participants until you save.",
+      "startingPoint": "Starting point",
+      "colors": "Colors",
+      "background": "Page background",
+      "surface": "Card background",
+      "text": "Text color",
+      "accent": "Accent color",
+      "hex": "{color} (hex code)",
+      "fonts": "Fonts",
+      "headingFont": "Heading font",
+      "bodyFont": "Body font",
+      "pattern": "Background pattern",
+      "corners": "Card corners",
+      "ornament": "Decoration",
+      "banner": "Banner picture",
+      "uploadBanner": "Choose a picture",
+      "removeBanner": "Remove picture",
+      "bannerNote": "JPEG, PNG or WebP, up to 8 MB. Your browser makes a smaller copy. Anyone who can open the signup can see the picture. Keep important details in the signup text.",
+      "preview": "Live preview",
+      "previewGroup": "Sample slot",
+      "previewStatus": "2 spots left",
+      "previewCta": "Sign up",
+      "contrastWarning": "Choose a text color with more contrast against both backgrounds.",
+      "save": "Save theme",
+      "reset": "Undo unsaved changes",
+      "invalidImage": "Choose a JPEG, PNG or WebP picture.",
+      "imageTooLarge": "Choose a picture smaller than 8 MB.",
+      "imageProcessingFailed": "Couldn't prepare that picture. Try a different one.",
+      "none": "None",
+      "font": {
+        "sans": "Sans serif",
+        "serif": "Serif",
+        "rounded": "Rounded",
+        "mono": "Monospace"
+      },
+      "patternOption": {
+        "dots": "Dots",
+        "grid": "Grid",
+        "stripes": "Stripes"
+      },
+      "corner": {
+        "soft": "Soft",
+        "round": "Rounded",
+        "square": "Square"
+      },
+      "ornamentOption": {
+        "sprig": "Sprig",
+        "stars": "Stars",
+        "hearts": "Hearts"
       }
     },
     "saveNotice": {

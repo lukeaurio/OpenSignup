@@ -67,7 +67,11 @@ async function renderLayout() {
   const body = document.createElement('div');
   body.innerHTML = sent.body.innerHTML;
   document.body.append(body);
-  return { lang: sent.documentElement.getAttribute('lang'), body };
+  return {
+    lang: sent.documentElement.getAttribute('lang'),
+    theme: sent.documentElement.getAttribute('data-signup-theme'),
+    body,
+  };
 }
 
 /** The footer's words, as `locale`'s catalog has them. */
@@ -101,6 +105,45 @@ afterEach(() => {
 });
 
 describe('the layout of a signup’s pages', () => {
+  it.each([
+    [undefined, 'classic'],
+    ['boho-christmas', 'boho-christmas'],
+    ['unknown-preset', 'classic'],
+  ])('sets the theme on html for every participant page and dialog (%s)', async (stored, theme) => {
+    storeSignup({ settings: { theme: stored } });
+    expect((await renderLayout()).theme).toBe(theme);
+    expect(loadSignupRowBySlug).toHaveBeenCalledTimes(1);
+  });
+
+  it('sets the complete custom theme scope on html', async () => {
+    storeSignup({
+      settings: {
+        theme: {
+          kind: 'custom',
+          background: '#101820',
+          surface: '#1f2933',
+          text: '#f5f7fa',
+          accent: '#f6c344',
+          headingFont: 'serif',
+          bodyFont: 'sans',
+          pattern: 'grid',
+          corners: 'square',
+          ornament: 'none',
+          banner: null,
+        },
+      },
+    });
+    const markup = renderToStaticMarkup(
+      await ParticipantLayout({ ...params, children: <main>The page</main> }),
+    );
+    const html = new DOMParser().parseFromString(markup, 'text/html').documentElement;
+    expect(html.getAttribute('data-signup-theme')).toBe('custom');
+    expect(html.getAttribute('data-theme-pattern')).toBe('grid');
+    expect(html.getAttribute('data-theme-corners')).toBe('square');
+    expect(html.style.getPropertyValue('--signup-surface')).toBe('16 24 32');
+    expect(html.style.getPropertyValue('--signup-surface-raised')).toBe('31 41 51');
+  });
+
   it.each([{}, { locale: 'en' }])(
     'is English for an English signup (settings %j), as before',
     async (settings) => {

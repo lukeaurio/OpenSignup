@@ -23,6 +23,7 @@ describe('requiresEmail', () => {
       false,
     ],
     ['a language that is not a string', { requireEmail: false, locale: 7 }, false],
+    ['an unknown stored theme', { requireEmail: false, theme: 'retired' }, false],
   ])('%s', (_label, settings, expected) => {
     expect(requiresEmail(settings)).toBe(expected);
   });
@@ -35,6 +36,7 @@ describe('sendsReminders', () => {
     ['sendReminders true', { sendReminders: true }, true],
     ['sendReminders false', { sendReminders: false }, false],
     ['a language OpenSignup does not offer', { sendReminders: false, locale: 'xx' }, false],
+    ['an unknown stored theme', { sendReminders: false, theme: 'retired' }, false],
     [
       'a language longer than a language tag',
       { sendReminders: false, locale: 'x'.repeat(36) },
@@ -43,6 +45,25 @@ describe('sendsReminders', () => {
   ])('%s', (_label, settings, expected) => {
     expect(sendsReminders(settings)).toBe(expected);
   });
+});
+
+describe('settings.theme', () => {
+  it.each(['classic', 'boho-christmas'])('parses the stored %s preset', (theme) => {
+    expect(SignupSettingsSchema.parse({ theme }).theme).toBe(theme);
+  });
+
+  it('has no stored default', () => {
+    expect(SignupSettingsSchema.parse({})).not.toHaveProperty('theme');
+  });
+
+  it.each(['retired', 7, null, { name: 'theme.css' }])(
+    'reads unknown stored %j as none without resetting other settings',
+    (theme) => {
+      const parsed = SignupSettingsSchema.parse({ requireEmail: false, theme });
+      expect(parsed.theme).toBeUndefined();
+      expect(parsed.requireEmail).toBe(false);
+    },
+  );
 });
 
 describe('settings.locale', () => {

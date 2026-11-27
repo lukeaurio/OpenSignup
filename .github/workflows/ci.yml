@@ -2,16 +2,25 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # Branch names cannot use expressions here. Job guards select this fork's
+    # default branch; tag and manual runs execute the same release-gating checks.
+    branches: ['**']
+    tags: ['v*']
   pull_request:
+  workflow_dispatch:
 
-# Both jobs only read the repo; artifact upload uses its own scope, not the
-# GITHUB_TOKEN. Restricting here covers every job in the workflow.
+# Jobs only read the repo; artifact upload uses its own scope, not the
+# GITHUB_TOKEN. Only the guarded publish job gets package write access.
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
 jobs:
   lint-type-test:
+    if: github.event_name != 'push' || github.ref_type == 'tag' || github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -66,6 +75,7 @@ jobs:
       - run: pnpm budgets
 
   e2e:
+    if: github.event_name != 'push' || github.ref_type == 'tag' || github.ref_name == github.event.repository.default_branch
     # Pinned: ubuntu-latest moved to 26.04, where Playwright 1.59 can't install
     # Chromium ("does not support chromium on ubuntu26.04-x64"). Move back to
     # ubuntu-latest with a Playwright release that supports it.
@@ -127,3 +137,249 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+  container:
+    if: github.event_name != 'push' || github.ref_type == 'tag' || github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      config: ${{ steps.config.outputs.config }}
+      publish: ${{ steps.config.outputs.publish }}
+      artifact: ${{ steps.artifact.outputs.name }}
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: signup
+          POSTGRES_PASSWORD: signup
+          POSTGRES_DB: signup
+        ports: ['5433:5432']
+        options: >-
+          --health-cmd="pg_isready -U signup"
+          --health-interval=3s
+          --health-timeout=3s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Test container release rules
+        run: node --test scripts/container-config.test.mjs scripts/check-release.test.mjs scripts/dev.test.mjs
+      - name: Validate branding and select image tags
+        id: config
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          NEXT_PUBLIC_INSTANCE_NAME: ${{ vars.NEXT_PUBLIC_INSTANCE_NAME }}
+          NEXT_PUBLIC_SUPPORT_EMAIL: ${{ vars.NEXT_PUBLIC_SUPPORT_EMAIL }}
+          NEXT_PUBLIC_GOVERNING_LAW: ${{ vars.NEXT_PUBLIC_GOVERNING_LAW }}
+          NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL }}
+          NEXT_PUBLIC_OPERATOR_NAME: ${{ vars.NEXT_PUBLIC_OPERATOR_NAME }}
+          NEXT_PUBLIC_SOURCE_URL: ${{ vars.NEXT_PUBLIC_SOURCE_URL }}
+        run: node scripts/container-config.mjs
+      - name: Build once for testing and publication
+        env:
+          CONFIG: ${{ steps.config.outputs.config }}
+        run: |
+          build_args=$(jq -er '.buildArgs' <<< "$CONFIG")
+          args=()
+          while IFS= read -r arg; do
+            args+=(--build-arg "$arg")
+          done <<< "$build_args"
+          docker buildx build --platform linux/amd64 --load --tag opensignup:test \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label org.opencontainers.image.licenses=AGPL-3.0-only \
+            "${args[@]}" .
+      - name: Smoke-test migrations, web and worker
+        run: |
+          env_args=(
+            -e DATABASE_URL=postgres://signup:signup@localhost:5433/signup
+            -e AUTH_SECRET=ci-secret-ci-secret-ci-secret-ci
+            -e AUTH_URL=http://localhost:3000
+            -e EMAIL_TRANSPORT=console
+            -e EMAIL_FROM=ci@example.com
+            -e HOSTNAME=0.0.0.0
+            -e PORT=3000
+          )
+          docker run --rm --network host "${env_args[@]}" opensignup:test pnpm exec tsx src/db/migrate.ts
+          docker run -d --name container-web --network host "${env_args[@]}" opensignup:test
+          docker run -d --name container-worker --network host "${env_args[@]}" opensignup:test pnpm worker
+          for _attempt in {1..60}; do
+            if curl --fail --silent --max-time 5 http://localhost:3000/api/public/health &&
+               grep -q 'signup worker started' <<< "$(docker logs container-worker 2>&1)"; then
+              test "$(docker inspect --format '{{.State.Running}}' container-worker)" = true
+              curl --fail --silent --max-time 5 --output /dev/null http://localhost:3000/login
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::Container web or worker did not become ready"
+          exit 1
+      - name: Container logs and cleanup
+        if: always()
+        run: |
+          docker logs container-web || true
+          docker logs container-worker || true
+          docker rm -f container-web container-worker || true
+      - name: Save the tested image
+        if: steps.config.outputs.publish == 'true'
+        run: docker save opensignup:test -o "$RUNNER_TEMP/opensignup.tar"
+      - id: artifact
+        if: steps.config.outputs.publish == 'true'
+        run: echo "name=tested-container-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        if: steps.config.outputs.publish == 'true'
+        with:
+          name: ${{ steps.artifact.outputs.name }}
+          path: ${{ runner.temp }}/opensignup.tar
+          compression-level: 0
+          retention-days: 1
+
+  publish-container:
+    needs: [lint-type-test, e2e, container, chart]
+    if: needs.container.outputs.publish == 'true' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.container.outputs.artifact }}
+          path: ${{ runner.temp }}
+      - name: Load the tested image
+        run: docker load -i "$RUNNER_TEMP/opensignup.tar"
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish the tested image and report its digest
+        id: push
+        shell: bash
+        env:
+          CONFIG: ${{ needs.container.outputs.config }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tags=$(jq -er '.tags[]' <<< "$CONFIG")
+          latest="ghcr.io/${GITHUB_REPOSITORY,,}:latest"
+          while IFS= read -r tag; do
+            if [[ "$GITHUB_REF_TYPE" == branch ]]; then
+              branch=$(jq -rn --arg value "$DEFAULT_BRANCH" '$value | @uri')
+              head=$(curl --fail --silent --show-error \
+                -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' \
+                "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/commits/$branch" | jq -er '.sha')
+              if [[ "$head" != "$GITHUB_SHA" ]]; then
+                echo "::error::Default branch has moved; refusing to publish a stale image"
+                exit 1
+              fi
+            fi
+            docker tag opensignup:test "$tag"
+            docker push "$tag" | tee "$RUNNER_TEMP/push-output"
+            if [[ "$tag" == "$latest" ]]; then
+              digest=$(sed -nE 's/.*digest: (sha256:[a-f0-9]{64}).*/\1/p' "$RUNNER_TEMP/push-output" | tail -n 1)
+              if [[ ! "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]; then
+                echo "::error::Could not determine the published latest digest"
+                exit 1
+              fi
+              echo "digest=$digest" >> "$GITHUB_OUTPUT"
+            fi
+          done <<< "$tags"
+          {
+            echo '### Published container (linux/amd64)'
+            echo '```'
+            echo "$tags"
+            docker image inspect opensignup:test --format '{{range .RepoDigests}}{{println .}}{{end}}'
+            echo '```'
+            if [[ -n "${digest:-}" ]]; then echo "Published latest digest: $digest"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  chart:
+    if: github.event_name != 'push' || github.ref_type == 'tag' || github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      artifact: ${{ steps.package.outputs.artifact }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: azure/setup-helm@v4
+        with:
+          version: v4.3.2
+      - name: Package and check the chart
+        id: package
+        run: |
+          build_dir="$RUNNER_TEMP/helm"
+          mkdir -p "$build_dir"
+          cp -R charts/opensignup "$build_dir/"
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          sed -i "s|^  repository: .*|  repository: $image|" "$build_dir/opensignup/values.yaml"
+          version=$(helm show chart "$build_dir/opensignup" | awk '/^version:/ {print $2}')
+          helm package "$build_dir/opensignup" --destination "$build_dir" \
+            --version "$version-main.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
+          bash scripts/check-helm.sh "$build_dir"/opensignup-*.tgz "$image"
+          echo "artifact=helm-chart-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.package.outputs.artifact }}
+          path: ${{ runner.temp }}/helm/opensignup-*.tgz
+          if-no-files-found: error
+
+  publish-chart:
+    needs: [chart, publish-container]
+    if: github.event_name != 'pull_request' && github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.chart.outputs.artifact }}
+          path: ${{ runner.temp }}/helm
+      - uses: azure/setup-helm@v4
+        with:
+          version: v4.3.2
+      - name: Bind and check the published image
+        env:
+          DIGEST: ${{ needs.publish-container.outputs.digest }}
+        run: |
+          if [[ ! "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]; then
+            echo "::error::Missing or invalid published image digest"
+            exit 1
+          fi
+          chart=("$RUNNER_TEMP"/helm/opensignup-*.tgz)
+          if [[ ${#chart[@]} -ne 1 || ! -f ${chart[0]} ]]; then
+            echo "::error::Expected exactly one packaged Helm chart"
+            exit 1
+          fi
+          mkdir "$RUNNER_TEMP/bound-chart"
+          tar -xzf "${chart[0]}" -C "$RUNNER_TEMP/bound-chart"
+          sed -i "s|^  digest: .*|  digest: '$DIGEST'|" "$RUNNER_TEMP/bound-chart/opensignup/values.yaml"
+          mkdir "$RUNNER_TEMP/published-chart"
+          helm package "$RUNNER_TEMP/bound-chart/opensignup" --destination "$RUNNER_TEMP/published-chart"
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          bash scripts/check-helm.sh "$RUNNER_TEMP"/published-chart/opensignup-*.tgz "$image" "$DIGEST"
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish the chart to GHCR
+        run: |
+          chart=("$RUNNER_TEMP"/published-chart/opensignup-*.tgz)
+          if [[ ${#chart[@]} -ne 1 || ! -f ${chart[0]} ]]; then
+            echo "::error::Expected exactly one packaged Helm chart"
+            exit 1
+          fi
+          registry="oci://ghcr.io/${GITHUB_REPOSITORY,,}/charts"
+          helm push "${chart[0]}" "$registry"
+          version=$(helm show chart "${chart[0]}" | awk '/^version:/ {print $2}')
+          echo "Install: \`helm upgrade --install opensignup $registry/opensignup --version $version -f values.yaml\`" \
+            >> "$GITHUB_STEP_SUMMARY"

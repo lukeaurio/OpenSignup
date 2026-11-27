@@ -10,29 +10,29 @@ export default {
     extend: {
       colors: {
         ink: {
-          DEFAULT: '#0b1220',
-          muted: '#5b6474',
+          DEFAULT: 'rgb(var(--signup-ink, 11 18 32) / <alpha-value>)',
+          muted: 'rgb(var(--signup-ink-muted, 91 100 116) / <alpha-value>)',
           // Lightest tone that still meets WCAG AA 4.5:1 for small text on
           // both `surface` (#fff) and `surface.raised` (#f7f8fa).
-          soft: '#667085',
+          soft: 'rgb(var(--signup-ink-soft, 102 112 133) / <alpha-value>)',
         },
         brand: {
-          DEFAULT: '#1f6feb',
+          DEFAULT: 'rgb(var(--signup-brand, 31 111 235) / <alpha-value>)',
           // Blue buttons darken to this on hover: white on it is 6.5:1.
           // Brightening them instead drops white text below 4.5:1.
-          hover: '#1658c4',
-          soft: '#dbe7ff',
+          hover: 'rgb(var(--signup-brand-hover, 22 88 196) / <alpha-value>)',
+          soft: 'rgb(var(--signup-brand-soft, 219 231 255) / <alpha-value>)',
         },
         surface: {
-          DEFAULT: '#ffffff',
-          raised: '#f7f8fa',
-          sunk: '#eef1f5',
+          DEFAULT: 'rgb(var(--signup-surface, 255 255 255) / <alpha-value>)',
+          raised: 'rgb(var(--signup-surface-raised, 247 248 250) / <alpha-value>)',
+          sunk: 'rgb(var(--signup-surface-sunk, 238 241 245) / <alpha-value>)',
         },
         // Dark enough for 4.5:1 as small text on their own 10% tint, as in
         // StatusPill, over `surface.raised` as well as white.
-        success: '#187544',
-        warn: '#a64c08',
-        danger: '#be123c',
+        success: 'rgb(var(--signup-success, 24 117 68) / <alpha-value>)',
+        warn: 'rgb(var(--signup-warn, 166 76 8) / <alpha-value>)',
+        danger: 'rgb(var(--signup-danger, 190 18 60) / <alpha-value>)',
       },
       fontFamily: {
         sans: [

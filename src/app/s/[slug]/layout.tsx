@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import { SiteFooter } from '@/components/site-footer';
 import { openGraphLocale } from '@/i18n/config';
+import { localeOfSignup } from '@/i18n/locale';
+import { signupTheme } from '@/lib/signup-theme-schema';
+import { loadSignupRowBySlug } from '@/services/signups.cached';
 import { RootShell, rootMetadata, rootViewport } from '../../root-shell';
 import { signupLocaleForSlug } from './signup-locale';
 
@@ -35,10 +38,11 @@ export default async function ParticipantLayout({
   children,
   params,
 }: LayoutParams & { children: React.ReactNode }) {
-  const locale = await signupLocaleForSlug((await params).slug);
+  const row = await loadSignupRowBySlug((await params).slug);
+  const locale = localeOfSignup(row?.settings.locale);
   return (
-    <RootShell lang={locale}>
-      <div className="flex min-h-[100svh] flex-col bg-surface text-ink">
+    <RootShell lang={locale} theme={signupTheme(row?.settings.theme)}>
+      <div className="signup-page flex min-h-[100svh] flex-col bg-surface text-ink">
         <div className="flex-1">{children}</div>
         <SiteFooter locale={locale} />
       </div>

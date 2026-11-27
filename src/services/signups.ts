@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, getTableColumns, inArray, isNull, sql } from 'drizzle-orm';
 import type { Db, Queryable } from '@/db/client';
 import { signups, type Signup as SignupRow } from '@/db/schema/signups';
 import { slotFields } from '@/db/schema/slot-fields';
@@ -22,12 +22,14 @@ import {
   requireOrganizer,
   requireOrganizerId,
   requireWorkspaceAccess,
+  requireWorkspaceAdmin,
   requireWorkspaceWrite,
   type Actor,
 } from '@/lib/policy';
 import { err, ok, type Result } from '@/lib/result';
 import { chooseAnchorRef } from '@/lib/reminder-fields';
 import { defaultTemplate, type SignupTemplate } from '@/lib/signup-templates';
+import { SignupThemeSchema } from '@/lib/signup-theme-schema';
 import { slugBase, toSlug } from '@/lib/slug';
 import {
   type SlotFieldDefinition,
@@ -113,6 +115,15 @@ function isObject(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
+function checkSignupTheme(theme: unknown): Result<null, ServiceError> {
+  if (SignupThemeSchema.safeParse(theme).success) return ok(null);
+  return err(
+    serviceError('invalid_input', 'theme must be an OpenSignup preset or a valid custom design', {
+      field: 'settings.theme',
+    }),
+  );
+}
+
 export interface SignupWithSlots extends SignupRow {
   slots: SlotRow[];
   fields: SlotFieldDefinition[];
@@ -137,6 +148,14 @@ export async function createSignup(
 ): Promise<Result<SignupRow, ServiceError>> {
   requireOrganizer(actor);
   requireWorkspaceWrite(actor, workspaceId);
+
+  const sentTheme =
+    isObject(rawInput) && isObject(rawInput.settings) ? rawInput.settings.theme : undefined;
+  if (sentTheme !== undefined) {
+    requireWorkspaceAdmin(actor, workspaceId);
+    const theme = checkSignupTheme(sentTheme);
+    if (!theme.ok) return theme;
+  }
 
   const input = parseInputSafe(SignupCreateInputSchema, rawInput, SIGNUP_INPUT_REASONS);
   if (!input.ok) return input;
@@ -356,6 +375,13 @@ export async function updateSignup(
       isObject(rawInput) && isObject(rawInput.settings) ? rawInput.settings : {};
     const sentGroupBy = sent.groupByFieldRefs != null;
     const sentLocale = sent.locale != null;
+    if (Object.hasOwn(sent, 'theme')) {
+      requireWorkspaceAdmin(actor, row.workspaceId);
+      if (sent.theme != null) {
+        const theme = checkSignupTheme(sent.theme);
+        if (!theme.ok) return theme;
+      }
+    }
     if (isObject(rawInput) && isObject(rawInput.settings)) {
       // The anchor stays out of the merge, so below it is only ever what the
       // caller sent.
@@ -813,15 +839,28 @@ function workspaceSignupsWhere(workspaceId: string, filter: { status?: SignupSta
   );
 }
 
+type SignupListRow = Omit<SignupRow, 'settings'> & {
+  settings: Omit<StoredSignupSettings, 'theme'> & {
+    theme?: string | Omit<Exclude<StoredSignupSettings['theme'], string | undefined>, 'banner'>;
+  };
+};
+
 export async function listSignupsForWorkspace(
   db: Db,
   actor: Actor,
   workspaceId: string,
   filter: { status?: SignupStatus } = {},
-): Promise<Result<SignupRow[], ServiceError>> {
+): Promise<Result<SignupListRow[], ServiceError>> {
   requireWorkspaceAccess(actor, workspaceId);
   const rows = await db
-    .select()
+    .select({
+      ...getTableColumns(signups),
+      settings: sql<SignupListRow['settings']>`case
+        when jsonb_typeof(${signups.settings}->'theme'->'banner') = 'string'
+        then ${signups.settings} #- '{theme,banner}'
+        else ${signups.settings}
+      end`,
+    })
     .from(signups)
     .where(workspaceSignupsWhere(workspaceId, filter))
     .orderBy(desc(signups.createdAt))

@@ -16,6 +16,7 @@ import {
   type PublishCheckAnswer,
 } from '@/lib/publish-check';
 import { closeSignupQuestion, spotCounts } from '@/lib/spot-counts';
+import { SignupThemePresetSchema } from '@/lib/signup-theme-schema';
 import { removeCommitment } from '@/services/commitments';
 import {
   closeSignup,
@@ -175,6 +176,13 @@ export async function saveSignupSettingsAction(signupId: string, formData: FormD
     const locale = formData.get('locale');
     if (locale !== formData.get('localeShown')) {
       settings.locale = typeof locale === 'string' ? locale : '';
+    }
+  }
+  if (formData.has('themeShown')) {
+    const theme = formData.get('theme');
+    // Invalid input still reaches service validation when both submitted values match.
+    if (theme !== formData.get('themeShown') || !SignupThemePresetSchema.safeParse(theme).success) {
+      settings.theme = typeof theme === 'string' ? theme : '';
     }
   }
 

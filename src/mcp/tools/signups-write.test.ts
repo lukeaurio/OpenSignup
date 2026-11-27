@@ -6,6 +6,7 @@ import { ship, shipOnlyEnglish } from '@/i18n/testing/ship';
 import { serviceError, ServiceException } from '@/lib/errors';
 import { FullDraftSchema } from '@/lib/magic-compose/prompt';
 import { err, ok } from '@/lib/result';
+import { SIGNUP_THEMES } from '@/lib/signup-theme';
 import { DESCRIPTION_MAX_LENGTH } from '@/schemas/signups';
 import { connectTestClient } from '../testing/client';
 import { signupRow, unitContext } from '../testing/fixtures';
@@ -526,6 +527,7 @@ describe('update_signup', () => {
       | { properties?: Record<string, Record<string, unknown>> }
       | undefined;
     expect(Object.keys(settings?.properties ?? {})).toContain('requireEmail');
+    expect(Object.keys(settings?.properties ?? {})).toContain('theme');
     for (const [key, schema] of Object.entries(settings?.properties ?? {})) {
       expect(schema, key).not.toHaveProperty('default');
     }
@@ -616,6 +618,54 @@ describe('update_signup', () => {
     ).toMatchObject({ code: 'invalid_input', field: 'settings.locale' });
     expect(svc.updateSignup).not.toHaveBeenCalled();
   });
+
+  it('offers a theme preset without requiring it or inventing a default', async () => {
+    const client = await connectTestClient(ctx, WRITE_TOOLS);
+    const { tools } = await client.listTools();
+    const tool = tools.find((t) => t.name === 'update_signup');
+    const settings = tool?.inputSchema.properties?.settings as {
+      properties: Record<string, { description?: string }>;
+      required?: string[];
+    };
+    expect(settings.properties.theme?.description).toContain('shared signup page and slot groups');
+    expect(settings.properties.theme?.description).toContain('owner or admin');
+    expect(settings.properties.theme?.description).toContain('null');
+    expect(settings.properties.theme?.description).toContain('Classic');
+    expect(settings.required ?? []).not.toContain('theme');
+    expect(settings.properties.theme).not.toHaveProperty('default');
+  });
+
+  it.each([...SIGNUP_THEMES, null])(
+    'passes theme %j to the shared service unchanged',
+    async (theme) => {
+      svc.updateSignup.mockResolvedValueOnce(ok(row));
+      const client = await connectTestClient(ctx, WRITE_TOOLS);
+      const r = await client.callTool({
+        name: 'update_signup',
+        arguments: { signupId: 'sig_1', settings: { theme } },
+      });
+      expect(r.isError, JSON.stringify(r.structuredContent)).toBeFalsy();
+      expect(svc.updateSignup).toHaveBeenCalledWith(ctx.db, ctx.actor, 'sig_1', {
+        settings: { theme },
+      });
+    },
+  );
+
+  it.each(['retired', 'theme.css', 7, { name: 'theme.css' }])(
+    'refuses raw theme %j rather than clearing it through the stored schema catch',
+    async (theme) => {
+      const client = await connectTestClient(ctx, WRITE_TOOLS);
+      const r = await client.callTool({
+        name: 'update_signup',
+        arguments: { signupId: 'sig_1', settings: { theme } },
+      });
+      expect(r.isError).toBe(true);
+      expect(r.structuredContent).toMatchObject({
+        error: { code: 'invalid_input', field: 'settings.theme' },
+      });
+      expect(svc.updateSignup).not.toHaveBeenCalled();
+    },
+  );
 
   it('passes plain fields through and lets closesAt be cleared with null', async () => {
     svc.updateSignup.mockResolvedValueOnce(ok({ ...row, title: 'New' }));

@@ -25,6 +25,7 @@ Coordinate snack rotations, potlucks, volunteer shifts, and carpools. Made for s
 - **No accounts for participants.** People click a link, pick a slot, and they're done.
 - **Ad-free, structurally.** The code is AGPL-3.0 open source — "we won't bait-and-switch you" is enforced by the license, not a pricing page.
 - **Slots, not forms.** Each signup has its own fields (text, date, time, number, or a list of choices). Slots stop taking people when they're full, and participants can get a reminder email the day before.
+- **Signup themes.** Workspace owners and admins can choose [Classic or Boho Christmas](docs/signup-themes.md) for each shared signup.
 - **Self-hostable.** One Docker Compose file runs everything. The only outside service you need is email.
 - **Works with AI assistants.** Organizers can connect Claude, ChatGPT, or any MCP client to create and manage signups. See [`docs/connect-ai-assistant.md`](docs/connect-ai-assistant.md).
 - **In English and Swedish.** Each organizer picks their own language, and each signup has one, for its page and its emails. The home, help and legal pages are English. To add a language, see [`docs/translating.md`](docs/translating.md).
@@ -50,9 +51,45 @@ Reminder emails need the worker. Run it in a second terminal:
 pnpm worker
 ```
 
+### Nix development shell
+
+With Nix flakes enabled, run `nix develop` from the repository root. The pinned
+shell provides Node 22 (including npm), Corepack's pnpm shim, Docker CLI and
+Compose, OpenSSL, Helm, jq and actionlint. Corepack downloads the exact pnpm
+version in `package.json` on first use; keep using pnpm, not `npm install`, so
+the lockfile stays consistent.
+
+Nix only sees tracked files in Git checkouts. If you are adding this shell to
+a fork, track `flake.nix`, `flake.lock` and `scripts/dev.sh` before using it.
+
+```bash
+nix develop
+signup setup          # Locked install; create local-only settings if absent
+signup db             # Start Postgres on :5433; requires a running Docker daemon
+signup migrate        # Apply migrations to the DB in your environment settings
+signup dev            # http://localhost:3000
+# In another nix develop terminal:
+signup worker
+```
+
+Nothing starts automatically when entering the shell. `signup setup` preserves
+an existing `.env.local`; new files get a random auth secret and obvious local
+branding. These defaults are not for deployment. Check `DATABASE_URL` before
+running migrations, especially when reusing existing settings.
+
+Use `signup build` for the production build plus bundle budgets, and
+`signup check` for lint, formatting, types, unused-code and unit checks.
+Database tests still use `pnpm test:db` after starting Postgres and migrating.
+`signup compose down` stops local Postgres without deleting its volume.
+
+For the full container stack, first configure `.env` as described below, then
+run `signup docker up --build -d`. `signup docker logs -f` and
+`signup docker down` use the same production Compose file. The Nix shell only
+provides clients; enable Docker on the host (or start Docker Desktop on macOS).
+
 ## Self-host
 
-The easiest way to run your own OpenSignup is Docker Compose. It runs the web app, the reminder worker and a Postgres database, and it prepares the database for you. There is no ready-made image yet, so Compose builds one from the source code. The first build takes a few minutes.
+The easiest way to run your own OpenSignup is Docker Compose. It runs the web app, the reminder worker and a Postgres database, and it prepares the database for you. The Compose file builds an image from your source code and branding settings. The first build takes a few minutes. To build once in GitHub Actions instead, see [Prebuilt images from your repository](#prebuilt-images-from-your-repository).
 
 1. Copy the example settings:
 
@@ -96,11 +133,47 @@ Organizers can connect AI assistants with no extra setup, as long as `AUTH_URL` 
 
 You can run the image from the `Dockerfile` on any container host, or run the app directly with **Node 22.12 or later** and your own Postgres. Either way, you run three parts:
 
-- `pnpm db:migrate`, before the first start and after each update. It prepares the database.
+- `pnpm exec tsx src/db/migrate.ts` in the image, or `pnpm db:migrate` from source, before the first start and after each update. It prepares the database.
 - The web app: `node server.js` in the image, or `pnpm build` and then `pnpm start` from the source code.
 - `pnpm worker`, which sends reminder emails. It runs next to the web app, as a second process. Run exactly one: two workers can send the same reminder twice. To give it background jobs of your own, see [`src/jobs/extensions/`](src/jobs/extensions/README.md).
 
 All settings are environment variables, listed in `.env.example`. For Fly.io, start from `fly.example.toml`.
+
+For Kubernetes, use the [Helm chart and subchart guide](docs/helm.md). Published charts pin the tested Docker image; ingress is yours to configure.
+
+### Prebuilt images from your repository
+
+The `CI` workflow can publish a **repository-specific** image to `ghcr.io/<owner>/<repository>` (all lowercase). This is not a generic image: Next.js bakes your public branding, contact details, jurisdiction and site URL into it. Use an image built for your instance, not another operator's image. Runtime environment variables cannot change those baked values.
+
+1. Enable GitHub Actions in your fork. Under **Settings → Secrets and variables → Actions → Variables**, set these repository variables:
+   - `NEXT_PUBLIC_INSTANCE_NAME`
+   - `NEXT_PUBLIC_SUPPORT_EMAIL`
+   - `NEXT_PUBLIC_GOVERNING_LAW`
+   - `NEXT_PUBLIC_APP_URL`, matching your site's public `AUTH_URL`
+   - Optionally, `NEXT_PUBLIC_OPERATOR_NAME` and `NEXT_PUBLIC_SOURCE_URL`. Source defaults to `https://github.com/<owner>/<repository>/tree/<commit>`, so users can read the exact source of your build.
+2. Push to your repository's default branch, push a stable release tag such as `v1.2.3`, or run **Actions → CI → Run workflow** on either of those refs. Default-branch pushes without any branding variables only smoke-test. Partial or invalid branding fails the build. Manual runs on other branches and prerelease tags cannot publish.
+3. Wait for the application checks, browser tests and container smoke test to pass. The smoke test runs migrations, checks the web app against Postgres and starts the worker. A separate job publishes that same tested image, without rebuilding it.
+4. Find the image digest in the publication job's summary. GHCR packages may initially be private: either make the package public in its package settings, or authenticate your container host with a token that can read it.
+
+Default-branch builds get `latest`, `edge` and `sha-<full-commit>` tags. Stable `v1.2.3` tags get `1.2.3` and `sha-<full-commit>` without moving `latest`. Tags can move on a rerun; pin `ghcr.io/<owner>/<repository>@sha256:<digest>` for repeatable deployments. Images currently target **linux/amd64**.
+
+Pull requests build and smoke-test with synthetic branding only. They never log into GHCR or publish, and their jobs have read-only repository permissions. Forks publish only into their own package namespace using their own repository variables. No registry credentials are needed to build from source.
+
+To run a prebuilt image with an existing Postgres database, first fill `.env` with your runtime settings, including a `DATABASE_URL` reachable **from the container** (not the host's `localhost`). Keep `NEXT_PUBLIC_APP_URL` consistent with the value used for the build. Then use the same digest for all three roles:
+
+```bash
+IMAGE='ghcr.io/example-owner/opensignup@sha256:<digest>'
+docker pull "$IMAGE"
+docker run --rm --env-file .env "$IMAGE" pnpm exec tsx src/db/migrate.ts
+docker run -d --name opensignup-web --env-file .env \
+  -e HOSTNAME=0.0.0.0 -e PORT=3000 -p 3000:3000 --restart unless-stopped "$IMAGE"
+docker run -d --name opensignup-worker --env-file .env \
+  --restart unless-stopped "$IMAGE" pnpm worker
+```
+
+Replace the example image and digest before running these commands. Use exactly one worker. Put HTTPS in front of the web app. Back up Postgres before an upgrade, stop the old web app and worker, run the new image's migrations, then recreate both containers with the new digest. A container rollback does not undo database migrations.
+
+The existing `docker-compose.prod.yml` remains a source-build setup. These prebuilt-image commands do not change it. To change baked branding, update the repository variables and run CI again, or keep using the Compose source-build instructions above.
 
 ### Branding your instance
 
@@ -117,6 +190,7 @@ If a required value is missing, the build stops with an error. That is on purpos
 These values are built into the app, so they must be set when you build it. Setting them only when the app starts (for example with `docker run -e`) is too late:
 
 - **Docker Compose**: put them in `.env`. Compose passes them to the build.
+- **GitHub Actions images**: set repository variables before building, as described above. Changing `.env` on the container host does not rebuild an image.
 - **`docker build`**: pass each one as `--build-arg NEXT_PUBLIC_INSTANCE_NAME=…`, and `NEXT_PUBLIC_APP_URL` the same way.
 - **Fly.io**: copy the template (`cp fly.example.toml fly.toml`) and set your values under `[build.args]`. Git ignores `fly.toml`, so your settings stay out of the repository. `fly secrets` only apply when the app starts, so they do not work here.
 - **Local development** (`pnpm dev`): put them in `.env.local`. Next.js reads it each time it starts.

@@ -21,7 +21,7 @@ import { REMINDER_LEAD_WORDS } from '@/lib/reminder-lead';
 import { PRIVACY_ADDITIONS } from '@/lib/privacy-additions';
 
 /** When this page's own text last changed, as YYYY-MM-DD. */
-const PAGE_UPDATED = '2026-11-15';
+const PAGE_UPDATED = '2026-11-27';
 
 /** The heading an instance's own sections go under (src/lib/privacy-additions.ts). */
 const ADDED_HEADING = 'Added on this site';
@@ -145,6 +145,12 @@ export default function PrivacyPage() {
             the web address of the profile picture that provider returned.
           </li>
           <li>The signups, slots, and settings you create.</li>
+          <li>
+            If you add a banner picture in the theme designer, your browser makes a small copy for
+            us to store with that signup. People who can open the signup page can see and save the
+            picture. You can replace or remove it in the designer. Deleting the signup hides the
+            page and its picture from visitors immediately.
+          </li>
           <li>
             An append-only activity log of organizer actions (sign-ins, creating and editing
             signups, sending magic links, copying a signup&rsquo;s link, or from the share panel

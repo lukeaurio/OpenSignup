@@ -3,6 +3,7 @@ import {
   type Actor,
   requireOrganizerId,
   requireWorkspaceAccess,
+  requireWorkspaceAdmin,
   requireWorkspaceWrite,
   workspaceRole,
 } from './policy';
@@ -41,6 +42,34 @@ describe('policy', () => {
   it('requireWorkspaceWrite allows editor', () => {
     const a = organizer({ ws_one: 'editor' });
     expect(() => requireWorkspaceWrite(a, 'ws_one')).not.toThrow();
+  });
+
+  it.each(['owner', 'admin'] as const)('requireWorkspaceAdmin allows %s', (role) => {
+    expect(() => requireWorkspaceAdmin(organizer({ ws_one: role }), 'ws_one')).not.toThrow();
+  });
+
+  it.each(['editor', 'viewer'] as const)('requireWorkspaceAdmin blocks %s', (role) => {
+    expect(() => requireWorkspaceAdmin(organizer({ ws_one: role }), 'ws_one')).toThrow(
+      /cannot administer/,
+    );
+  });
+
+  it('requireWorkspaceAdmin rejects non-members and rows with no workspace', () => {
+    const actor = organizer({ ws_one: 'owner' });
+    expect(() => requireWorkspaceAdmin(actor, 'ws_other')).toThrow(/not a member/);
+    expect(() => requireWorkspaceAdmin(actor, null)).toThrow(/not a member/);
+  });
+
+  it('requireWorkspaceAdmin rejects anonymous actors and participants', () => {
+    expect(() => requireWorkspaceAdmin({ kind: 'anonymous' }, 'ws_one')).toThrow(
+      /sign in required/,
+    );
+    expect(() =>
+      requireWorkspaceAdmin(
+        { kind: 'participant', signupId: 'sig_1', participantId: 'par_1', commitmentId: 'com_1' },
+        'ws_one',
+      ),
+    ).toThrow(/sign in required/);
   });
 
   it('anonymous cannot access workspace', () => {

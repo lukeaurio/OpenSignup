@@ -12,3 +12,6 @@ design-system/preview
 design-system/ui_kits
 # Written by next-intl's plugin on every dev start and build (next.config.mjs).
 src/messages/*.d.json.ts
+# Helm renders these Go templates into YAML; Prettier cannot parse the templates.
+charts/*/templates/
+examples/helm-parent/templates/

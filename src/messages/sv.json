@@ -310,6 +310,14 @@
         "legend": "Anmälningslistans språk",
         "help": "Det här språket används för knappar, meddelanden och datum på anmälningslistans sida och i mejlen till deltagarna. Skriv titeln och passen på samma språk. De som redan är anmälda ser också anmälningslistan på det nya språket."
       },
+      "theme": {
+        "legend": "Anmälningslistans tema",
+        "classic": "Klassiskt",
+        "boho-christmas": "Bohemisk jul",
+        "custom": "Eget tema",
+        "design": "Temaredigerare",
+        "help": "Gäller sidan du delar, grupper av pass och deltagarsidor."
+      },
       "reminders": {
         "title": "Påminnelser",
         "on": "Deltagare som anger en e-postadress får en påminnelse {hours, plural, =24 {dagen före} one {# timme före} other {# timmar före}} sitt pass, enligt fältet {label}. Om du vill stänga av påminnelserna öppnar du Fält på fliken Bygg och väljer {label}.",
@@ -327,6 +335,59 @@
         "confirm": "Ja, radera anmälningslistan",
         "deleting": "Raderar…",
         "cancel": "Avbryt"
+      }
+    },
+    "themeDesigner": {
+      "back": "Tillbaka till anmälningslistans inställningar",
+      "description": "Börja med ett färdigt tema eller skapa ett eget. Deltagarna ser inte ändringarna förrän du sparar.",
+      "startingPoint": "Utgångspunkt",
+      "colors": "Färger",
+      "background": "Sidans bakgrund",
+      "surface": "Kortens bakgrund",
+      "text": "Textfärg",
+      "accent": "Accentfärg",
+      "hex": "{color} (hexkod)",
+      "fonts": "Typsnitt",
+      "headingFont": "Typsnitt för rubriker",
+      "bodyFont": "Typsnitt för brödtext",
+      "pattern": "Bakgrundsmönster",
+      "corners": "Kortens hörn",
+      "ornament": "Dekoration",
+      "banner": "Sidans toppbild",
+      "uploadBanner": "Välj en bild",
+      "removeBanner": "Ta bort bilden",
+      "bannerNote": "JPEG, PNG eller WebP, högst 8 MB. Webbläsaren gör en mindre kopia. Alla som kan öppna anmälningslistan kan se bilden. Skriv viktig information i anmälningslistans text.",
+      "preview": "Förhandsvisning",
+      "previewGroup": "Exempelpass",
+      "previewStatus": "2 platser kvar",
+      "previewCta": "Anmäl dig",
+      "contrastWarning": "Välj en textfärg med bättre kontrast mot båda bakgrunderna.",
+      "save": "Spara temat",
+      "reset": "Ångra ändringar som inte sparats",
+      "invalidImage": "Välj en bild i formatet JPEG, PNG eller WebP.",
+      "imageTooLarge": "Välj en bild som är mindre än 8 MB.",
+      "imageProcessingFailed": "Bilden gick inte att förbereda. Prova en annan bild.",
+      "none": "Ingen",
+      "font": {
+        "sans": "Utan seriffer",
+        "serif": "Med seriffer",
+        "rounded": "Rundat",
+        "mono": "Fast teckenbredd"
+      },
+      "patternOption": {
+        "dots": "Prickar",
+        "grid": "Rutnät",
+        "stripes": "Ränder"
+      },
+      "corner": {
+        "soft": "Mjuka",
+        "round": "Runda",
+        "square": "Raka"
+      },
+      "ornamentOption": {
+        "sprig": "Kvist",
+        "stars": "Stjärnor",
+        "hearts": "Hjärtan"
       }
     },
     "saveNotice": {

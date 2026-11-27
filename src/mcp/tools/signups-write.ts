@@ -6,6 +6,7 @@ import { FullDraftSchema } from '@/lib/magic-compose/prompt';
 import { requireWorkspaceWrite } from '@/lib/policy';
 import { RateLimits, consumeRateLimit } from '@/lib/rate-limit';
 import { ok } from '@/lib/result';
+import { SignupThemePresetSchema } from '@/lib/signup-theme-schema';
 import {
   SIGNUP_INPUT_REASONS,
   SignupSettingsSchema,
@@ -116,6 +117,7 @@ export const createSignupTool = defineTool({
 const settingsShape = SignupSettingsSchema.removeDefault().omit({
   ...UNREAD_SETTINGS,
   locale: true,
+  theme: true,
 }).shape;
 type WithoutDefaults<T extends z.ZodRawShape> = {
   [K in keyof T]: T[K] extends z.ZodDefault<infer Inner> ? Inner : T[K];
@@ -134,6 +136,9 @@ const SparseSettingsSchema = z
       .describe(
         `The language of OpenSignup's own wording on the signup's page and in its emails to participants (the title, fields and slots stay as written), as a language code, one of: ${SIGNUP_LANGUAGES}. null removes it, and the signup is then in the site's default language.`,
       ),
+    theme: SignupThemePresetSchema.nullable().describe(
+      'The preset for the shared signup page and slot groups. Only a workspace owner or admin may set or clear it. Setting a preset replaces a custom design; null restores Classic.',
+    ),
   })
   .partial()
   .strict();

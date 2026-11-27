@@ -24,7 +24,7 @@ export default function TermsPage() {
     <>
       <header className="space-y-2">
         <h1 className="text-3xl font-semibold tracking-tight">Terms of service</h1>
-        <p className="text-sm text-ink-muted">Last updated: 31 October 2026</p>
+        <p className="text-sm text-ink-muted">Last updated: 27 November 2026</p>
       </header>
 
       <section className="space-y-3">
@@ -86,6 +86,10 @@ export default function TermsPage() {
         <p>As an organizer, you are responsible for:</p>
         <ul className="list-disc space-y-1 pl-6">
           <li>What your signups say and ask for, including the fields and text you add.</li>
+          <li>
+            Choosing banner pictures you have permission to share. Anyone who can open your signup
+            page can save its picture, so do not upload anything private.
+          </li>
           <li>
             Having a good reason to collect the details people give when they sign up, using them
             only for what your signup is for, and telling people about any other use.

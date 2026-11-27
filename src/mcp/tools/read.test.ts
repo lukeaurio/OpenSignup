@@ -3,7 +3,8 @@ import { serviceError } from '@/lib/errors';
 import { err, ok } from '@/lib/result';
 import { connectTestClient } from '../testing/client';
 import { signupRow, unitContext } from '../testing/fixtures';
-import { getSignup, listSignups } from './signups-read';
+import { getSignup, listSignups, signupDetail, signupWithLinks } from './signups-read';
+import { customizeSignupTheme } from '@/lib/signup-theme';
 import { listWorkspaces } from './workspaces';
 import { CATALOG_LOCALES } from '@/i18n/config';
 
@@ -47,6 +48,26 @@ beforeEach(() => {
 });
 
 describe('read tools', () => {
+  it('redacts banner images in both MCP result representations and shared detail serializers', async () => {
+    const theme = { ...customizeSignupTheme('classic'), banner: 'data:image/jpeg;base64,SECRET' };
+    const themed = { ...row, opensAt: null, settings: { groupByFieldRefs: [], theme } };
+    getSignupForOrganizer.mockResolvedValueOnce(ok({ ...themed, fields: [], slots: [] }));
+    const client = await connectTestClient(ctx, READ_TOOLS);
+    const result = await client.callTool({ name: 'get_signup', arguments: { signupId: 'sig_1' } });
+    expect(JSON.stringify(result)).not.toContain('SECRET');
+    expect(result.structuredContent).toMatchObject({
+      signup: { settings: { theme: { ...theme, banner: '[image omitted]' } } },
+    });
+    expect(signupDetail(themed).settings).toMatchObject({ theme: { banner: '[image omitted]' } });
+    expect(signupWithLinks(themed).signup.settings).toMatchObject({
+      theme: { banner: '[image omitted]' },
+    });
+    expect(
+      signupDetail({ ...themed, settings: { theme: { ...theme, banner: null } } }).settings,
+    ).toEqual({ theme: { ...theme, banner: null } });
+    expect(themed.settings.theme.banner).toContain('SECRET');
+  });
+
   it('lists the three read tools with read-only annotations', async () => {
     const client = await connectTestClient(ctx, READ_TOOLS);
     const { tools } = await client.listTools();

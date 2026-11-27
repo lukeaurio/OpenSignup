@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { ZodIssueReasons } from '@/lib/errors';
+import { SignupThemeSchema } from '@/lib/signup-theme-schema';
 import {
   DESCRIPTION_MAX_LENGTH,
   TITLE_MAX_LENGTH,
@@ -50,6 +51,11 @@ export const SignupSettingsSchema = z
      * unless it has shipped to participants.
      */
     locale: z.string().max(35).optional().catch(undefined),
+    /**
+     * Lenient for old stored presets; services validate the caller's raw value
+     * and only workspace owners or admins may set or clear it.
+     */
+    theme: SignupThemeSchema.optional().catch(undefined),
   })
   .default({});
 

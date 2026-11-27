@@ -1,0 +1,207 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { Db } from '@/db/client';
+import type { Signup } from '@/db/schema/signups';
+import type { Actor, WorkspaceRole } from '@/lib/policy';
+import { SIGNUP_THEMES, customizeSignupTheme } from '@/lib/signup-theme';
+import type { SignupTemplate } from '@/lib/signup-templates';
+import { createSignup, updateSignup } from './signups';
+
+vi.mock('@/lib/activity', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/activity')>()),
+  recordActivity: vi.fn(),
+}));
+vi.mock('./slot-fields', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./slot-fields')>()),
+  listFieldsForSignup: vi.fn(async () => []),
+}));
+vi.mock('./slots', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./slots')>()),
+  insertSlots: vi.fn(),
+}));
+
+const template: SignupTemplate = {
+  id: 'blank',
+  fields: [],
+  slots: [],
+};
+
+function organizer(role: WorkspaceRole | null): Actor {
+  return {
+    kind: 'organizer',
+    id: 'org_theme',
+    email: 'theme@example.test',
+    workspaceIds: role ? ['ws_theme'] : [],
+    workspaceRoles: role ? { ws_theme: role } : {},
+  };
+}
+
+function fixture(settings: Record<string, unknown> = {}) {
+  let row: Signup = {
+    id: 'sig_theme',
+    workspaceId: 'ws_theme',
+    organizerId: 'org_theme',
+    slug: 'theme-test',
+    title: 'Theme test',
+    description: '',
+    status: 'open',
+    visibility: 'unlisted',
+    opensAt: null,
+    closesAt: null,
+    tags: [],
+    settings,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    deletedAt: null,
+  };
+  const returning = async () => [row];
+  const set = vi.fn((patch: Partial<Signup>) => {
+    row = { ...row, ...patch };
+    return { where: () => ({ returning }) };
+  });
+  const values = vi.fn((patch: Partial<Signup>) => {
+    row = { ...row, ...patch };
+    return { returning };
+  });
+  const db = {
+    // A column selection is the new signup's slug collision check.
+    select: (columns?: unknown) => {
+      const query = {
+        from: () => query,
+        where: () => query,
+        for: () => query,
+        limit: async () => (columns ? [] : [row]),
+      };
+      return query;
+    },
+    update: () => ({ set }),
+    insert: () => ({ values }),
+    transaction: async (work: (tx: unknown) => unknown) => work(db),
+  } as unknown as Db;
+  return { db, set, values, stored: () => row };
+}
+
+describe('signup theme service boundary', () => {
+  it.each(['owner', 'admin'] as const)('%s can create, change and clear a theme', async (role) => {
+    const fx = fixture();
+    const actor = organizer(role);
+    for (const theme of [...SIGNUP_THEMES, customizeSignupTheme('boho-christmas')]) {
+      const created = await createSignup(
+        fx.db,
+        actor,
+        'ws_theme',
+        { title: 'Theme test', settings: { theme } },
+        { template },
+      );
+      expect(created).toMatchObject({ ok: true, value: { settings: { theme } } });
+      const updated = await updateSignup(fx.db, actor, 'sig_theme', { settings: { theme } });
+      expect(updated).toMatchObject({ ok: true, value: { settings: { theme } } });
+    }
+    const cleared = await updateSignup(fx.db, actor, 'sig_theme', { settings: { theme: null } });
+    expect(cleared.ok).toBe(true);
+    expect(fx.stored().settings).not.toHaveProperty('theme');
+  });
+
+  it.each(['editor', 'viewer', null] as const)(
+    '%s cannot set or clear a theme, including creation',
+    async (role) => {
+      const fx = fixture({ theme: 'boho-christmas' });
+      for (const theme of [...SIGNUP_THEMES, customizeSignupTheme('boho-christmas'), null]) {
+        const input = { title: 'Theme test', settings: { theme } };
+        await expect(
+          createSignup(fx.db, organizer(role), 'ws_theme', input, { template }),
+        ).rejects.toMatchObject({ serviceError: { code: 'forbidden' } });
+        await expect(
+          updateSignup(fx.db, organizer(role), 'sig_theme', input),
+        ).rejects.toMatchObject({ serviceError: { code: 'forbidden' } });
+      }
+      expect(fx.set).not.toHaveBeenCalled();
+      expect(fx.values).not.toHaveBeenCalled();
+    },
+  );
+
+  it('does not let an editor clear the theme with an explicit undefined', async () => {
+    const fx = fixture({ theme: 'boho-christmas' });
+    await expect(
+      updateSignup(fx.db, organizer('editor'), 'sig_theme', { settings: { theme: undefined } }),
+    ).rejects.toMatchObject({ serviceError: { code: 'forbidden' } });
+    expect(fx.set).not.toHaveBeenCalled();
+  });
+
+  it.each(['unknown', 7, 'theme.css', { name: 'theme.css' }, new File(['body {}'], 'theme.css')])(
+    'rejects caller theme %j on both mutations without writing',
+    async (theme) => {
+      const fx = fixture({ theme: 'boho-christmas' });
+      const input = { title: 'Theme test', settings: { theme, sendReminders: false } };
+      const expected = {
+        ok: false,
+        error: { code: 'invalid_input', field: 'settings.theme' },
+      };
+      expect(
+        await createSignup(fx.db, organizer('owner'), 'ws_theme', input, { template }),
+      ).toMatchObject(expected);
+      expect(await updateSignup(fx.db, organizer('owner'), 'sig_theme', input)).toMatchObject(
+        expected,
+      );
+      expect(fx.set).not.toHaveBeenCalled();
+      expect(fx.values).not.toHaveBeenCalled();
+      expect(fx.stored().settings).toEqual({ theme: 'boho-christmas' });
+    },
+  );
+
+  it('rejects null on creation rather than treating it as a missing theme', async () => {
+    const fx = fixture();
+    expect(
+      await createSignup(
+        fx.db,
+        organizer('owner'),
+        'ws_theme',
+        { title: 'Theme test', settings: { theme: null } },
+        { template },
+      ),
+    ).toMatchObject({ ok: false, error: { code: 'invalid_input', field: 'settings.theme' } });
+    expect(fx.values).not.toHaveBeenCalled();
+  });
+
+  it('lets an editor create without a theme', async () => {
+    const fx = fixture();
+    const result = await createSignup(
+      fx.db,
+      organizer('editor'),
+      'ws_theme',
+      { title: 'Theme test' },
+      { template },
+    );
+    expect(result.ok).toBe(true);
+    expect(fx.stored().settings).not.toHaveProperty('theme');
+  });
+
+  it('keeps a theme when an editor edits the title or another setting', async () => {
+    const fx = fixture({ theme: 'boho-christmas', requireEmail: false });
+    for (const input of [{ title: 'Changed title' }, { settings: { sendReminders: false } }]) {
+      const updated = await updateSignup(fx.db, organizer('editor'), 'sig_theme', input);
+      expect(updated.ok).toBe(true);
+      expect(fx.stored().settings).toMatchObject({
+        theme: 'boho-christmas',
+        requireEmail: false,
+      });
+    }
+    expect(fx.stored().settings.sendReminders).toBe(false);
+  });
+
+  it.each(['retired', 7])('does not block unrelated editor saves with stored %j', async (theme) => {
+    const fx = fixture({ theme, requireEmail: false });
+    const updated = await updateSignup(fx.db, organizer('editor'), 'sig_theme', {
+      settings: { sendReminders: false },
+    });
+    expect(updated.ok).toBe(true);
+    expect(fx.stored().settings).toMatchObject({ requireEmail: false, sendReminders: false });
+  });
+
+  it.each(['viewer', null] as const)('%s still cannot edit other settings', async (role) => {
+    const fx = fixture({ theme: 'boho-christmas' });
+    await expect(
+      updateSignup(fx.db, organizer(role), 'sig_theme', { settings: { sendReminders: false } }),
+    ).rejects.toMatchObject({ serviceError: { code: 'forbidden' } });
+    expect(fx.set).not.toHaveBeenCalled();
+  });
+});

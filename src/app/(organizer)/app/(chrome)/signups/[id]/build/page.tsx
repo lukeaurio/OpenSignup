@@ -20,6 +20,7 @@ export default async function BuildTab({ params }: PageParams) {
   const filled = await loadCommittedBySlotForOrganizer(actor, id);
   if (!filled.ok) return null;
   const sig = result.value;
+  const { theme: _theme, ...buildSettings } = sig.settings;
   // The Build tab's own words are the organizer's, in their language, and
   // reach its client components as messages. What it writes into the signup
   // for participants to read, and the order its groups sort in, are the
@@ -52,7 +53,7 @@ export default async function BuildTab({ params }: PageParams) {
           sortOrder: s.sortOrder,
           values: s.values,
         }))}
-        initialSettings={SignupSettingsSchema.parse(sig.settings)}
+        initialSettings={SignupSettingsSchema.parse(buildSettings)}
         committedBySlot={filled.value}
         locale={locale}
         fieldDefaults={{ name: t('untitledField'), firstChoice: t('firstChoice') }}

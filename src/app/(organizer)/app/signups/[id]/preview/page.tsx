@@ -5,6 +5,8 @@ import { loadCommittedBySlotForOrganizer, loadSignupForOrganizer } from '@/servi
 import { trackOrganizerView } from '@/lib/view-tracker';
 import { SignupLoadError, signupNotFoundTitle } from '@/components/signup/SignupLoadError';
 import SignupView, { toSignupViewProps } from '@/app/s/[slug]/signup-view';
+import { signupTheme } from '@/lib/signup-theme-schema';
+import { themeScope } from '@/lib/signup-theme-style';
 
 type PageParams = { params: Promise<{ id: string }> };
 
@@ -62,8 +64,13 @@ export default async function SignupPreviewPage({ params }: PageParams) {
   // inside an organizer page that's in the organizer's. The Preview banner
   // over it is the organizer's.
   const locale = localeOfSignup(sig.settings.locale);
+  const theme = signupTheme(sig.settings.theme);
   return (
-    <main lang={locale} className="flex min-h-[100svh] flex-col py-8">
+    <main
+      lang={locale}
+      {...themeScope(theme)}
+      className="signup-preview flex min-h-[100svh] flex-col py-8"
+    >
       <SignupView
         {...toSignupViewProps(sig, filled.value)}
         locale={locale}

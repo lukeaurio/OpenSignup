@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { requireOrganizerSession, toActor } from '@/auth/session';
 import { AsyncSubmitButton } from '@/components/ui/async-submit-button';
 import { SavedNotice } from '@/components/ui/save-notice';
@@ -7,8 +8,11 @@ import { getServerTranslator } from '@/i18n/server';
 import type { Translator } from '@/i18n/translator';
 import { localeOfOrganizer, localeOfSignup, offersLanguageChoice } from '@/i18n/locale';
 import { refusalFromQuery } from '@/lib/organizer-errors';
+import { workspaceRole } from '@/lib/policy';
 import { findReminderFields } from '@/lib/reminder-fields';
 import { REMINDER_LEAD_HOURS } from '@/lib/reminder-lead';
+import { SIGNUP_THEMES } from '@/lib/signup-theme';
+import { signupTheme } from '@/lib/signup-theme-schema';
 import { requiresEmail, sendsReminders } from '@/schemas/signups';
 import { loadSignupForOrganizer } from '@/services/signups.cached';
 import { trackOrganizerView } from '@/lib/view-tracker';
@@ -25,9 +29,13 @@ export default async function SettingsTab({ params, searchParams }: PageParams) 
   const { id } = await params;
   const { error, saved } = await searchParams;
   const session = await requireOrganizerSession();
-  const result = await loadSignupForOrganizer(toActor(session), id);
+  const actor = toActor(session);
+  const result = await loadSignupForOrganizer(actor, id);
   if (!result.ok) return null;
   const sig = result.value;
+  const role = sig.workspaceId === null ? null : workspaceRole(actor, sig.workspaceId);
+  const theme = signupTheme(sig.settings.theme);
+  const preset = typeof theme === 'string' ? theme : null;
   const requireEmail = requiresEmail(sig.settings);
   // The field reminders count from, or null when the slots have no date.
   const { dateField } = findReminderFields(sig.settings, sig.fields);
@@ -50,11 +58,8 @@ export default async function SettingsTab({ params, searchParams }: PageParams) 
   // Reminders are configured on the date field itself, in the Build tab's
   // field editor, so there's one switch (#200). This tab only says whether
   // they're on and where to change them (#592), since it's where organizers
-  // look. Otherwise it keeps what has no better home: whether the sign-up
-  // form asks for an email, the signup's language once there's a choice, and
-  // deletion. The first two are one form with one Save (#899's tophat: with a
-  // Save on each card, saving one dropped an unsaved change in the other
-  // without a word).
+  // look. Email, language and theme share one Save: separate Save buttons
+  // silently dropped unsaved changes to other settings (#899).
   const current = signupLanguage(sig.settings.locale);
   return (
     <section className="max-w-2xl space-y-6">
@@ -67,7 +72,7 @@ export default async function SettingsTab({ params, searchParams }: PageParams) 
           value it was shown with, so Save sends only what changed
           (`saveSignupSettingsAction`). */}
       <form
-        key={`${requireEmail}-${current ?? ''}`}
+        key={`${requireEmail}-${current ?? ''}-${preset ?? 'custom'}`}
         action={saveSignupSettingsAction.bind(null, id)}
         className="flex flex-col gap-4 rounded-xl border border-surface-sunk bg-white p-6"
       >
@@ -127,6 +132,60 @@ export default async function SettingsTab({ params, searchParams }: PageParams) 
           </fieldset>
         </section>
         {current ? <SignupLanguageSection current={current} t={t} /> : null}
+        {role === 'owner' || role === 'admin' ? (
+          <div className="border-t border-surface-sunk pt-4">
+            <fieldset aria-describedby="signup-theme-help">
+              <legend className="text-sm font-semibold">{t('theme.legend')}</legend>
+              {preset ? (
+                <>
+                  <input type="hidden" name="themeShown" value={preset} />
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    {SIGNUP_THEMES.map((choice) => (
+                      <label
+                        key={choice}
+                        className="flex cursor-pointer items-start gap-3 rounded-lg border border-surface-sunk p-4 has-[:checked]:border-brand has-[:checked]:bg-brand/5"
+                      >
+                        <input
+                          type="radio"
+                          name="theme"
+                          value={choice}
+                          defaultChecked={preset === choice}
+                          aria-describedby="signup-theme-help"
+                          className="mt-0.5 h-4 w-4 accent-brand"
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-medium">{t(`theme.${choice}`)}</span>
+                          <span
+                            aria-hidden="true"
+                            data-signup-theme={choice}
+                            className="mt-3 flex h-8 overflow-hidden rounded"
+                          >
+                            <span className="flex-1 bg-surface-raised" />
+                            <span className="flex-1 bg-brand" />
+                            <span
+                              className={`flex-1 ${choice === 'classic' ? 'bg-ink' : 'bg-danger'}`}
+                            />
+                          </span>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <p className="mt-2 text-sm">{t('theme.custom')}</p>
+              )}
+              <p id="signup-theme-help" className="mt-2 text-sm text-ink-muted">
+                {t('theme.help')}
+              </p>
+            </fieldset>
+            <Link
+              href={`/app/signups/${id}/settings/theme`}
+              className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-brand underline"
+            >
+              {t('theme.design')}
+            </Link>
+          </div>
+        ) : null}
         <div className="flex flex-wrap items-center gap-3">
           <AsyncSubmitButton
             loadingLabel={t('saving')}

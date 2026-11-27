@@ -1,0 +1,108 @@
+// @vitest-environment jsdom
+
+import '@testing-library/jest-dom/vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import type { CustomSignupTheme, SignupTheme } from '@/lib/signup-theme';
+import { ThemeDesigner, type ThemeDesignerText } from './theme-designer';
+
+vi.mock('@/app/s/[slug]/theme-heading', () => ({
+  ThemeHeadingArt: () => <div data-testid="heading-art" />,
+}));
+
+const custom: CustomSignupTheme = {
+  kind: 'custom',
+  background: '#FFFFFF',
+  surface: '#F4F4F4',
+  text: '#111111',
+  accent: '#2255AA',
+  headingFont: 'sans',
+  bodyFont: 'sans',
+  pattern: 'none',
+  corners: 'soft',
+  ornament: 'none',
+  banner: 'data:image/jpeg;base64,AA==',
+};
+
+const text: ThemeDesignerText = {
+  title: 'Theme',
+  description: 'Make it yours',
+  startingPoint: 'Starting point',
+  custom: 'Custom',
+  classic: 'Classic',
+  christmas: 'Christmas',
+  colors: 'Colors',
+  background: 'Background',
+  surface: 'Surface',
+  text: 'Text',
+  accent: 'Accent',
+  hex: {
+    background: 'Background hex',
+    surface: 'Surface hex',
+    text: 'Text hex',
+    accent: 'Accent hex',
+  },
+  fonts: 'Fonts',
+  headingFont: 'Heading font',
+  bodyFont: 'Body font',
+  pattern: 'Pattern',
+  corners: 'Corners',
+  ornament: 'Ornament',
+  banner: 'Banner',
+  uploadBanner: 'Upload banner',
+  removeBanner: 'Remove banner',
+  bannerNote: 'Decorative image',
+  preview: 'Preview',
+  previewGroup: 'Saturday',
+  previewStatus: '2 spots left',
+  previewCta: 'Sign up',
+  contrastWarning: 'Choose colors with more contrast',
+  save: 'Save',
+  saving: 'Saving',
+  saved: 'Saved',
+  saveFailed: 'Could not save',
+  reset: 'Reset',
+  invalidImage: 'Use JPEG, PNG, or WebP',
+  imageTooLarge: 'Image is too large',
+  imageProcessingFailed: 'Could not process image',
+  fontOptions: { sans: 'Sans', serif: 'Serif', rounded: 'Rounded', mono: 'Mono' },
+  patternOptions: { none: 'None', dots: 'Dots', grid: 'Grid', stripes: 'Stripes' },
+  cornerOptions: { soft: 'Soft', round: 'Round', square: 'Square' },
+  ornamentOptions: { none: 'None', sprig: 'Sprig', stars: 'Stars', hearts: 'Hearts' },
+};
+
+describe('<ThemeDesigner />', () => {
+  it('removes a banner and saves the edited custom theme', async () => {
+    const save = vi.fn(async (_theme: SignupTheme) => null);
+    render(<ThemeDesigner initial={custom} title="Bake sale" save={save} text={text} />);
+
+    expect(screen.getByRole('heading', { name: 'Bake sale' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove banner' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(save).toHaveBeenCalledOnce());
+    expect(save.mock.calls.at(0)?.[0]).toMatchObject({ kind: 'custom', banner: null });
+    expect(await screen.findByRole('status')).toHaveTextContent('Saved');
+  });
+
+  it('warns when text and background lack contrast', () => {
+    render(<ThemeDesigner initial={custom} title="Bake sale" save={vi.fn()} text={text} />);
+
+    const input = screen.getByLabelText('Text hex');
+    fireEvent.change(input, { target: { value: '#FFFFFF' } });
+    fireEvent.blur(input);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose colors with more contrast');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+
+  it('can save an original preset instead of converting it to custom', async () => {
+    const save = vi.fn(async (_theme: SignupTheme) => null);
+    render(<ThemeDesigner initial={custom} title="Bake sale" save={save} text={text} />);
+
+    fireEvent.click(screen.getByLabelText('Classic'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(save).toHaveBeenCalledWith('classic'));
+  });
+});

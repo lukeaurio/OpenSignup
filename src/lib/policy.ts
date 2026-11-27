@@ -80,3 +80,14 @@ export function requireWorkspaceWrite(actor: Actor, workspaceId: string | null):
     );
   }
 }
+
+export function requireWorkspaceAdmin(actor: Actor, workspaceId: string | null): void {
+  const role = requireWorkspaceAccess(actor, workspaceId);
+  if (role !== 'owner' && role !== 'admin') {
+    throw new ServiceException(
+      serviceError('forbidden', 'your role cannot administer this workspace', {
+        suggestion: 'ask a workspace owner or admin',
+      }),
+    );
+  }
+}

@@ -6,9 +6,13 @@ import { messagesFor, type Translator } from '@/i18n/translator';
 import { isBlankSlotValue } from '@/lib/blank-slot-value';
 import { spotsLeft } from '@/lib/spot-counts';
 import { willSendReminder } from '@/lib/reminder-eligibility';
+import type { SignupTheme } from '@/lib/signup-theme';
+import { signupTheme } from '@/lib/signup-theme-schema';
+import { themeScope } from '@/lib/signup-theme-style';
 import { Banner } from '@/components/banner';
 import { COMMIT_DIALOG_NAMESPACES } from './client-namespaces';
 import CommitDialog from './commit-dialog';
+import { ThemeHeadingArt } from './theme-heading';
 import { toSignupViewSignup, toSignupViewSlots } from './public-signup';
 import {
   ACTION_SIZING,
@@ -40,17 +44,19 @@ export function toSignupViewProps(
   signup: Parameters<typeof toSignupViewSlots>[0] &
     Parameters<typeof toSignupViewSignup>[0] & { slug: string },
   committedBySlot?: Record<string, number>,
-): Pick<SignupViewProps, 'signup' | 'fields' | 'groupByRef' | 'slots' | 'slug'> {
+): Pick<SignupViewProps, 'signup' | 'fields' | 'groupByRef' | 'slots' | 'slug' | 'theme'> {
   return {
     signup: toSignupViewSignup(signup),
     fields: signup.fields,
     groupByRef: signup.settings.groupByFieldRefs?.[0] ?? null,
     slots: toSignupViewSlots(signup, committedBySlot),
     slug: signup.slug,
+    theme: signupTheme(signup.settings.theme),
   };
 }
 
 interface SignupViewCommonProps {
+  theme?: SignupTheme;
   signup: SignupViewSignup;
   fields: SignupViewField[];
   groupByRef: string | null;
@@ -229,7 +235,8 @@ export function SignupViewBody(props: SignupViewProps) {
         signedUpBar
       )}
 
-      <header className="space-y-2">
+      <header className="signup-heading space-y-2">
+        <ThemeHeadingArt theme={props.theme ?? 'classic'} />
         {/* On /s/[slug] this title *is* the page heading, so it's an h1. In
             'showcase' mode the card is embedded in a page that already has its
             own h1 (the marketing headline), and a second h1 is an SEO defect —
@@ -246,7 +253,7 @@ export function SignupViewBody(props: SignupViewProps) {
 
       <div className="flex flex-col gap-7">
         {groups.map((group) => (
-          <section key={group.key} className="flex flex-col gap-2.5">
+          <section key={group.key} className="signup-slot-group flex flex-col gap-2.5">
             {groupField ? (
               <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
                 {group.label}
@@ -392,7 +399,10 @@ export function SignupViewBody(props: SignupViewProps) {
 
 export default function SignupView(props: SignupViewProps) {
   return (
-    <div className="container-tight flex flex-col gap-7">
+    <div
+      {...themeScope(props.theme ?? 'classic')}
+      className="signup-sheet container-tight flex flex-col gap-7"
+    >
       <SignupViewBody {...props} />
     </div>
   );

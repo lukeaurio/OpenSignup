@@ -8,6 +8,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { CATALOG_LOCALES, languageName } from '@/i18n/config';
 import { OTHER_LOCALE, TEST_LOCALES } from '@/i18n/testing/locales';
 import { ship, shipOnlyEnglish } from '@/i18n/testing/ship';
+import type { WorkspaceRole } from '@/lib/policy';
 
 // Unit tests have no server environment. The instance sets no language
 // unless a test sets one. English comes from the catalog; any other language
@@ -25,10 +26,17 @@ const stored = vi.hoisted(() => ({
   fields: [] as { ref: string; label: string; fieldType: string; sortOrder: number }[],
   /** The language stored on the organizer's account. */
   organizerLocale: null as string | null,
+  role: 'owner' as WorkspaceRole | null,
 }));
 vi.mock('@/auth/session', () => ({
   requireOrganizerSession: async () => ({ locale: stored.organizerLocale }),
-  toActor: () => ({ kind: 'anonymous' }),
+  toActor: () => ({
+    kind: 'organizer',
+    id: 'org_1',
+    email: 'organizer@example.test',
+    workspaceIds: stored.role ? ['ws_1'] : [],
+    workspaceRoles: stored.role ? { ws_1: stored.role } : {},
+  }),
 }));
 vi.mock('@/services/signups.cached', () => ({
   loadSignupForOrganizer: async () => ({
@@ -69,6 +77,7 @@ afterEach(() => {
   stored.settings = {};
   stored.fields = [];
   stored.organizerLocale = null;
+  stored.role = 'owner';
   instance.defaultLocale = undefined;
 });
 
@@ -102,6 +111,58 @@ describe('Settings tab: a refused save or delete', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       `organizer.errors.code.forbidden in ${other}`,
     );
+  });
+});
+
+describe('Settings tab: Signup theme', () => {
+  it.each(['owner', 'admin'] as const)('offers accessible radio cards to an %s', async (role) => {
+    stored.role = role;
+    stored.settings = { theme: 'boho-christmas' };
+    await renderTab();
+
+    const themes = within(screen.getByRole('group', { name: 'Signup theme' }));
+    const classic = themes.getByRole('radio', { name: 'Classic' });
+    const boho = themes.getByRole('radio', { name: 'Boho Christmas' });
+    expect(classic).toHaveAttribute('name', 'theme');
+    expect(classic).toHaveAttribute('value', 'classic');
+    expect(classic).not.toBeChecked();
+    expect(boho).toHaveAttribute('value', 'boho-christmas');
+    expect(boho).toBeChecked();
+    expect(boho).toHaveAccessibleDescription(
+      "Applies to this signup's shared page, slot groups and participant pages.",
+    );
+    fireEvent.click(classic);
+    expect(classic).toBeChecked();
+    expect(boho).not.toBeChecked();
+  });
+
+  it.each(['editor', 'viewer', null] as const)('hides theme controls for role %s', async (role) => {
+    stored.role = role;
+    await renderTab();
+    expect(screen.queryByRole('group', { name: 'Signup theme' })).not.toBeInTheDocument();
+    expect(document.querySelector('[name="themeShown"]')).not.toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Required' })).toBeInTheDocument();
+  });
+
+  it.each([undefined, 'unknown', null])('shows Classic for stored theme %s', async (theme) => {
+    stored.settings = { theme };
+    await renderTab();
+    expect(screen.getByRole('radio', { name: 'Classic' })).toBeChecked();
+    expect(document.querySelector('[name="themeShown"]')).toHaveValue('classic');
+  });
+
+  it('resets the plain form when its stored theme changes', async () => {
+    const tab = await renderTab();
+    fireEvent.click(screen.getByRole('radio', { name: 'Boho Christmas' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Classic' }));
+    stored.settings = { theme: 'boho-christmas' };
+    tab.rerender(
+      await SettingsTab({
+        params: Promise.resolve({ id: 'sig_1' }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+    expect(screen.getByRole('radio', { name: 'Boho Christmas' })).toBeChecked();
   });
 });
 
@@ -176,23 +237,25 @@ describe('Settings tab: one Save', () => {
   const shown = (form: HTMLFormElement, name: string) =>
     (form.elements.namedItem(name) as HTMLInputElement | null)?.value;
 
-  it('saves the email choice and the language together', async () => {
+  it('saves the email choice, language and theme together', async () => {
     ship('participant', ['en', OTHER_LOCALE]);
     stored.settings = { requireEmail: false, locale: OTHER_LOCALE };
     await renderTab();
     const form = formOf(screen.getByRole('radio', { name: 'Optional' }));
     expect(formOf(screen.getByRole('radio', { name: languageName(OTHER_LOCALE) }))).toBe(form);
+    expect(formOf(screen.getByRole('radio', { name: 'Boho Christmas' }))).toBe(form);
     expect(screen.getAllByRole('button', { name: 'Save' })).toEqual([
       within(form).getByRole('button', { name: 'Save' }),
     ]);
     // Each choice says what it showed, so Save sends only what changed.
     expect(shown(form, 'requireEmailShown')).toBe('optional');
     expect(shown(form, 'localeShown')).toBe(OTHER_LOCALE);
+    expect(shown(form, 'themeShown')).toBe('classic');
     // Delete is a form of its own, outside it.
     expect(form).not.toContainElement(screen.getByRole('button', { name: 'Delete signup' }));
   });
 
-  it('has the email choice alone while one language has shipped, with the same one Save', async () => {
+  it('omits language while one language has shipped, with the same one Save', async () => {
     shipOnlyEnglish();
     await renderTab();
     const form = formOf(screen.getByRole('radio', { name: 'Required' }));
@@ -312,6 +375,11 @@ describe('Settings tab: its words', () => {
     expect(language.getByRole('group', { name: say('language.legend') })).toBeInTheDocument();
     expect(language.getByText(say('language.help'))).toBeInTheDocument();
 
+    const theme = within(screen.getByRole('group', { name: say('theme.legend') }));
+    expect(theme.getByRole('radio', { name: say('theme.classic') })).toBeChecked();
+    expect(theme.getByRole('radio', { name: say('theme.boho-christmas') })).not.toBeChecked();
+    expect(theme.getByText(say('theme.help'))).toBeInTheDocument();
+
     const save = screen.getByRole('button', { name: say('save') });
     expect(save).toHaveAttribute('data-loading-label', say('saving'));
     expect(screen.getByRole('status')).toHaveTextContent(saved);
@@ -343,6 +411,10 @@ describe('Settings tab: its words', () => {
       'language.legend': 'Signup language',
       'language.help':
         "This signup's page and emails use it for buttons, messages and dates. Write your title and slots in the same language. People who already signed up see it in the new language too.",
+      'theme.legend': 'Signup theme',
+      'theme.classic': 'Classic',
+      'theme.boho-christmas': 'Boho Christmas',
+      'theme.help': "Applies to this signup's shared page, slot groups and participant pages.",
       save: 'Save',
       saving: 'Saving…',
       'delete.title': 'Delete this signup',
