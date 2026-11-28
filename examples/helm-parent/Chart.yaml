@@ -1,0 +1,8 @@
+apiVersion: v2
+name: signup-site
+version: 0.1.0
+dependencies:
+  - name: opensignup
+    alias: signup
+    version: 0.1.0-main.123.1
+    repository: oci://ghcr.io/example-owner/opensignup/charts

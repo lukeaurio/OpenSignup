@@ -1,0 +1,9 @@
+apiVersion: v2
+name: opensignup
+description: OpenSignup web app, reminder worker and database migrations
+type: application
+version: 0.1.0
+appVersion: latest
+home: https://opensignup.org
+sources:
+  - https://github.com/richshaw/OpenSignup

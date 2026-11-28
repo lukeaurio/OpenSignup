@@ -1,0 +1,51 @@
+{{- range $role := list "web" "worker" }}
+{{- $selector := include "opensignup.selector" (dict "root" $ "role" $role) }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "opensignup.serviceName" $ }}-{{ $role }}
+  labels: {{ $selector | nindent 4 }}
+spec:
+  {{- if eq $role "worker" }}
+  replicas: 1
+  strategy:
+    type: Recreate
+  {{- else }}
+  replicas: {{ $.Values.web.replicas }}
+  {{- end }}
+  selector:
+    matchLabels: {{ $selector | nindent 6 }}
+  template:
+    metadata:
+      labels: {{ $selector | nindent 8 }}
+      annotations:
+        # Roll out on Helm upgrade even when the latest image tag hasn't changed.
+        opensignup.org/release-revision: {{ $.Release.Revision | quote }}
+    spec:
+      {{- include "opensignup.pod" $ | nindent 6 }}
+      containers:
+        - name: {{ $role }}
+          {{- include "opensignup.container" $ | nindent 10 }}
+          {{- with (index $.Values $role).resources }}
+          resources: {{ toYaml . | nindent 12 }}
+          {{- end }}
+          {{- if eq $role "worker" }}
+          command: ['pnpm', 'worker']
+          {{- else }}
+          ports:
+            - name: http
+              containerPort: 3000
+          readinessProbe:
+            httpGet:
+              path: /api/public/health
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 15
+          {{- end }}
+{{- end }}

@@ -1,0 +1,19 @@
+signup:
+  fullnameOverride: signup-site
+  existingSecret: opensignup-runtime
+  env:
+    AUTH_URL: https://signups.example.com
+    NEXT_PUBLIC_APP_URL: https://signups.example.com
+    EMAIL_TRANSPORT: smtp
+    EMAIL_FROM: Signups <signup@example.com>
+    SMTP_HOST: smtp.example.com
+    SMTP_PORT: '587'
+  service:
+    port: 80
+  # imagePullSecrets:
+  #   - name: ghcr-pull
+
+ingress:
+  className: nginx
+  host: signups.example.com
+  tlsSecret: signup-site-tls

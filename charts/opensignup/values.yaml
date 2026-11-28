@@ -1,0 +1,39 @@
+image:
+  # Published chart packages default to the repository that built them.
+  repository: ghcr.io/richshaw/opensignup
+  tag: latest
+  # Takes precedence over tag. Published charts set this to their tested image.
+  digest: ''
+  # If empty: Always for latest, IfNotPresent for other tags and digests.
+  pullPolicy: ''
+
+imagePullSecrets: []
+fullnameOverride: ''
+
+# This Secret and its Postgres database must exist before installation.
+# Keys are runtime environment variable names; see .env.example.
+existingSecret: ''
+# Non-secret runtime variables shared by web, worker and migrations.
+# Quote values, including booleans and numbers.
+env: {}
+
+service:
+  port: 80
+
+# The published Docker images are linux/amd64.
+nodeSelector:
+  kubernetes.io/arch: amd64
+
+web:
+  replicas: 1
+  resources: {}
+
+worker:
+  # Always one replica, without overlap during rollout.
+  resources: {}
+
+migrations:
+  # Disable only if you run the same image's migrations before each rollout.
+  enabled: true
+  activeDeadlineSeconds: 240
+  resources: {}
