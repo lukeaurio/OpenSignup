@@ -26,24 +26,25 @@ Coordinate snack rotations, potlucks, volunteer shifts, and carpools. Made for s
 - **Ad-free, structurally.** The code is AGPL-3.0 open source — "we won't bait-and-switch you" is enforced by the license, not a pricing page.
 - **Slots, not forms.** Each signup has its own fields (text, date, time, number, or a list of choices). Slots stop taking people when they're full, and participants can get a reminder email the day before.
 - **Signup themes.** Workspace owners and admins can choose [Classic or Boho Christmas](docs/signup-themes.md) for each shared signup.
+- **Response wording.** Owners and admins can [ask for a dish name, a guest's name or another optional note](docs/response-dialog.md), without changing the signup's slots.
 - **Self-hostable.** One Docker Compose file runs everything. The only outside service you need is email.
 - **Works with AI assistants.** Organizers can connect Claude, ChatGPT, or any MCP client to create and manage signups. See [`docs/connect-ai-assistant.md`](docs/connect-ai-assistant.md).
 - **In English and Swedish.** Each organizer picks their own language, and each signup has one, for its page and its emails. The home, help and legal pages are English. To add a language, see [`docs/translating.md`](docs/translating.md).
 
 ## Run it locally
 
-You need Node 22.12 or later, pnpm (`corepack enable` installs it), and Docker.
+You need Node 22.12 or later, pnpm (`corepack enable` installs it), and a running Docker daemon. Nix users can use the [development shell](#nix-development-shell) below instead.
 
 ```bash
 git clone https://github.com/richshaw/OpenSignup.git && cd OpenSignup
 cp .env.example .env.local
-docker compose up -d   # Postgres on :5433
+docker compose up -d --wait db   # Wait for Postgres on :5433
 pnpm install
 pnpm db:migrate
 pnpm dev               # http://localhost:3000
 ```
 
-Open `http://localhost:3000` and sign in with any email address. Nothing is sent: with `EMAIL_TRANSPORT=console`, the sign-in email is printed in the `pnpm dev` terminal.
+Keep `pnpm dev` running, then follow [Sign in locally](#sign-in-locally).
 
 Reminder emails need the worker. Run it in a second terminal:
 
@@ -68,7 +69,7 @@ signup setup          # Locked install; create local-only settings if absent
 signup db             # Start Postgres on :5433; requires a running Docker daemon
 signup migrate        # Apply migrations to the DB in your environment settings
 signup dev            # http://localhost:3000
-# In another nix develop terminal:
+# Optional, for reminders, in another nix develop terminal:
 signup worker
 ```
 
@@ -86,6 +87,52 @@ For the full container stack, first configure `.env` as described below, then
 run `signup docker up --build -d`. `signup docker logs -f` and
 `signup docker down` use the same production Compose file. The Nix shell only
 provides clients; enable Docker on the host (or start Docker Desktop on macOS).
+
+### Sign in locally
+
+The organizer dashboard is at http://localhost:3000/app. There is no separate
+`/admin` console or default admin password.
+
+1. Open the dashboard and enter any email address, such as `dev@example.com`.
+2. With the default `EMAIL_TRANSPORT=console`, no email is sent. Copy the sign-in
+   link from the terminal running `signup dev` or `pnpm dev`.
+3. Open the link in your browser and click **Sign in**. Your first login creates
+   an organizer account and a personal workspace you own.
+
+Use the development server for this flow. With `pnpm start`, console email
+redacts sign-in tokens, so you cannot use the logged link to sign in.
+
+### Daily development
+
+After the first setup, start Postgres and the development server each session:
+
+```bash
+nix develop
+signup db
+signup dev
+```
+
+Without Nix, use `docker compose up -d --wait db` and `pnpm dev` instead.
+Run `signup migrate` (or `pnpm db:migrate`) before starting the app whenever
+new database migrations arrive. Check that `DATABASE_URL` targets your local
+database first. Source edits reload automatically; restart the server after
+changing `.env.local`. The worker is optional unless you are testing reminders.
+
+### If local sign-in fails
+
+- **`AdapterError` during `getUserByEmail`** means the account lookup failed
+  before email could be sent. Check the underlying database error in the
+  server log; this is not a missing admin account.
+- **`ECONNREFUSED` at `localhost:5433`** means local Postgres is not reachable.
+  Run `signup db` (or `docker compose up -d --wait db`). If that fails, make
+  sure the Docker daemon is running.
+- **Missing tables or columns** usually mean migrations have not run. Check
+  `DATABASE_URL` in `.env.local`, then run `signup migrate` (or
+  `pnpm db:migrate`) and retry sign-in.
+
+The default local database URL is
+`postgres://signup:signup@localhost:5433/signup`. Starting Next.js or entering
+`nix develop` does not start Postgres or apply migrations.
 
 ## Self-host
 

@@ -14,6 +14,7 @@ import CommitDialog from './commit-dialog';
 import { ACTION_SIZING } from './slot-format';
 import { QUANTITY_MAX } from '@/lib/participant-limits';
 import { urlBreakSegments } from './url-breaks';
+import type { ResponseDialog } from '@/lib/response-dialog';
 
 // The row-level tests all run in `mode="preview"`, which renders a *disabled*
 // stand-in button. This file covers the real trigger — the only button a
@@ -73,6 +74,7 @@ describe('<CommitDialog /> sheet', () => {
     requireEmail = true,
     slotAt = null,
     sendsReminder = false,
+    responseDialog,
     wrapper = englishMessages(COMMIT_DIALOG_NAMESPACES),
     trigger = /^Sign up for /,
   }: {
@@ -83,6 +85,7 @@ describe('<CommitDialog /> sheet', () => {
     requireEmail?: boolean;
     slotAt?: string | null;
     sendsReminder?: boolean;
+    responseDialog?: ResponseDialog;
     /** What gives the sheet its messages: the page's, in English, unless a test says. */
     wrapper?: (props: { children: ReactNode }) => ReactNode;
     /** The Sign up button's name in those messages. */
@@ -103,6 +106,7 @@ describe('<CommitDialog /> sheet', () => {
         slug="example"
         requireEmail={requireEmail}
         sendsReminder={sendsReminder}
+        responseDialog={responseDialog}
       />,
       { wrapper },
     );
@@ -113,6 +117,58 @@ describe('<CommitDialog /> sheet', () => {
   // the suite; the 1s default left them close enough to the edge to flake on a
   // loaded machine.
   const settle = { timeout: 5000 };
+
+  it('shows organizer instructions and a custom optional prompt as literal text', async () => {
+    openSheet({
+      responseDialog: {
+        instructions: 'Tell us what you will cook.\nNo nuts, please.',
+        notesLabel: 'Dish name <b>not HTML</b>',
+        notesPlaceholder: 'e.g. Vegetable lasagna',
+      },
+    });
+    const notes = await screen.findByLabelText('Dish name <b>not HTML</b> (optional)', {}, settle);
+    expect(notes).toHaveAttribute('placeholder', 'e.g. Vegetable lasagna');
+    expect(notes).toHaveValue('');
+    expect(notes).not.toBeRequired();
+    expect(screen.getByText(/Tell us what you will cook/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Your name')).toBeRequired();
+    expect(screen.getByLabelText('Email')).toBeRequired();
+    expect(screen.getByLabelText('Spots')).toHaveValue(1);
+  });
+
+  it.each(['', 'Vegetable lasagna'])(
+    'saves only the typed response %j as existing notes',
+    async (answer) => {
+      const fetchMock = vi.fn(async () => ({
+        ok: true,
+        json: async () => ({
+          data: { commitment: { id: 'com_1' }, editUrl: 'https://example.test/s/example/c/com_1' },
+        }),
+      }));
+      vi.stubGlobal('fetch', fetchMock);
+      openSheet({
+        responseDialog: {
+          notesLabel: 'Dish name',
+          notesPlaceholder: 'Example only, never an answer',
+        },
+      });
+      const notes = await screen.findByLabelText('Dish name (optional)', {}, settle);
+      fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Sam Example' } });
+      fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'sam@example.test' } });
+      fireEvent.change(notes, { target: { value: answer } });
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+      await screen.findByRole('heading', { name: "You're in." }, settle);
+      const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+      expect(JSON.parse(String(init.body))).toEqual({
+        name: 'Sam Example',
+        email: 'sam@example.test',
+        quantity: 1,
+        idempotencyKey: expect.stringMatching(/^[0-9a-f]{32}$/),
+        ...(answer ? { notes: answer } : {}),
+      });
+      vi.unstubAllGlobals();
+    },
+  );
 
   /**
    * Presses the button that downloads the calendar file and returns the name

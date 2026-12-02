@@ -2,6 +2,34 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: 'Signup Cabin';
+  src: url('/fonts/theme/cabin.ttf') format('truetype');
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Signup Outfit';
+  src: url('/fonts/theme/outfit.ttf') format('truetype');
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Signup Libre Baskerville';
+  src: url('/fonts/theme/libre-baskerville.ttf') format('truetype');
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Signup Roboto Slab';
+  src: url('/fonts/theme/roboto-slab.ttf') format('truetype');
+  font-weight: 400 700;
+  font-display: swap;
+}
+
 @layer base {
   :root {
     color-scheme: light;

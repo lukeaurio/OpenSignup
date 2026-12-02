@@ -92,6 +92,30 @@ const CUSTOM_THEME = {
 };
 
 describe('signup themes', () => {
+  it('passes saved response wording to the public page without changing slot fields', () => {
+    const dialog = { instructions: 'Bring a dish.', notesLabel: 'Dish name' };
+    const fields: SlotFieldDefinition[] = [
+      {
+        id: 'field_1',
+        ref: 'date',
+        label: 'Date',
+        fieldType: 'date',
+        sortOrder: 0,
+        config: { fieldType: 'date' },
+      },
+    ];
+    const props = toSignupViewProps({
+      ...SIGNUP,
+      slug: 'potluck',
+      closesAt: null,
+      fields,
+      slots: [],
+      settings: { responseDialog: dialog },
+    });
+    expect(props.responseDialog).toEqual(dialog);
+    expect(props.fields).toBe(fields);
+  });
+
   it('scopes a custom theme and renders its decorative banner', () => {
     const { container } = render(
       <SignupView

@@ -667,6 +667,68 @@ describe('update_signup', () => {
     },
   );
 
+  it('offers strict nullable response dialog configuration without defaults', async () => {
+    const client = await connectTestClient(ctx, WRITE_TOOLS);
+    const { tools } = await client.listTools();
+    const tool = tools.find((t) => t.name === 'update_signup');
+    const settings = tool?.inputSchema.properties?.settings as {
+      properties: Record<string, Record<string, unknown>>;
+    };
+    const responseDialog = settings.properties.responseDialog;
+    const variants = responseDialog?.anyOf as Array<Record<string, unknown>>;
+    expect(variants).toContainEqual({ type: 'null' });
+    expect(variants).toContainEqual(
+      expect.objectContaining({
+        type: 'object',
+        properties: {
+          instructions: { type: 'string', maxLength: 500 },
+          notesLabel: { type: 'string', maxLength: 80 },
+          notesPlaceholder: { type: 'string', maxLength: 200 },
+        },
+        additionalProperties: false,
+      }),
+    );
+    expect(responseDialog).not.toHaveProperty('default');
+  });
+
+  it.each([
+    { instructions: 'Choose a slot.', notesLabel: 'Notes', notesPlaceholder: 'Optional' },
+    {},
+    null,
+  ])('passes response dialog %j to the service unchanged', async (responseDialog) => {
+    svc.updateSignup.mockResolvedValueOnce(ok(row));
+    const client = await connectTestClient(ctx, WRITE_TOOLS);
+    const r = await client.callTool({
+      name: 'update_signup',
+      arguments: { signupId: 'sig_1', settings: { responseDialog } },
+    });
+    expect(r.isError, JSON.stringify(r.structuredContent)).toBeFalsy();
+    expect(svc.updateSignup).toHaveBeenCalledWith(ctx.db, ctx.actor, 'sig_1', {
+      settings: { responseDialog },
+    });
+  });
+
+  it.each([
+    { instructions: 'x'.repeat(501) },
+    { notesLabel: 'x'.repeat(81) },
+    { notesPlaceholder: 'x'.repeat(201) },
+    { instructions: 7 },
+    { unknown: 'value' },
+    'instructions',
+    7,
+  ])('refuses raw response dialog %j before calling the service', async (responseDialog) => {
+    const client = await connectTestClient(ctx, WRITE_TOOLS);
+    const r = await client.callTool({
+      name: 'update_signup',
+      arguments: { signupId: 'sig_1', settings: { responseDialog } },
+    });
+    expect(r.isError).toBe(true);
+    const error = (r.structuredContent as { error: { code: string; field: string } }).error;
+    expect(error.code).toBe('invalid_input');
+    expect(error.field).toMatch(/^settings\.responseDialog(?:\.|$)/);
+    expect(svc.updateSignup).not.toHaveBeenCalled();
+  });
+
   it('passes plain fields through and lets closesAt be cleared with null', async () => {
     svc.updateSignup.mockResolvedValueOnce(ok({ ...row, title: 'New' }));
     const client = await connectTestClient(ctx, WRITE_TOOLS);

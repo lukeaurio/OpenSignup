@@ -34,6 +34,7 @@ export interface ThemeDesignerText {
   accent: string;
   hex: Record<(typeof COLOR_FIELDS)[number], string>;
   fonts: string;
+  fontNote: string;
   headingFont: string;
   bodyFont: string;
   pattern: string;
@@ -218,6 +219,7 @@ export function ThemeDesigner({ initial, title, save, text }: Props) {
                     onChange={(bodyFont) => update({ bodyFont })}
                   />
                 </div>
+                <p className="mt-2 text-xs text-ink-muted">{text.fontNote}</p>
               </fieldset>
 
               <div className="grid gap-3 sm:grid-cols-3">

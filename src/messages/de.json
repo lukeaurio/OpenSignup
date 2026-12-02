@@ -50,6 +50,7 @@
       "email": "E-Mail",
       "emailOptional": "E-Mail (optional)",
       "notes": "Anmerkung (optional)",
+      "optional": "freiwillig",
       "spots": "Plätze"
     },
     "defaults": {
@@ -379,6 +380,11 @@
         "design": "Designeditor",
         "help": "Gilt für die Seite, die du teilst, für Aufgabengruppen und für die Seiten für Teilnehmende."
       },
+      "responseDialog": {
+        "title": "Dialog zum Eintragen",
+        "help": "Frag beim Eintragen nach dem Namen eines Gerichts, einer Begleitperson oder einer anderen kurzen Anmerkung.",
+        "edit": "Dialog zum Eintragen anpassen"
+      },
       "reminders": {
         "title": "Erinnerungen",
         "on": "Teilnehmende, die eine E-Mail-Adresse angeben, bekommen {hours, plural, =24 {am Tag vor} one {# Stunde vor} other {# Stunden vor}} ihrer Aufgabe eine Erinnerung (laut Feld „{label}“). Um Erinnerungen auszuschalten, öffne im Tab „Inhalt“ die „Felder“ und wähle „{label}“.",
@@ -398,6 +404,27 @@
         "cancel": "Abbrechen"
       }
     },
+    "responseDialog": {
+      "title": "Dialog zum Eintragen anpassen",
+      "description": "Ändere die Hinweise und die freiwillige Anmerkung, die beim Eintragen erscheinen. Name, E-Mail und Anzahl der Plätze bleiben gleich. Antworten erscheinen weiterhin als Anmerkung im Tab „Einträge“.",
+      "instructions": {
+        "label": "Hinweise",
+        "help": "Zum Beispiel: Sag uns, welches Gericht du mitbringst. Lass das Feld leer, wenn keine Hinweise nötig sind."
+      },
+      "notesLabel": {
+        "label": "Beschriftung des Anmerkungsfelds",
+        "help": "Zum Beispiel: Name des Gerichts oder Name der Begleitperson. Lass das Feld leer, um Anmerkung zu verwenden."
+      },
+      "notesPlaceholder": {
+        "label": "Beispielantwort",
+        "help": "Erscheint im leeren Feld, wird aber nie als Antwort gesendet. Lass das Feld leer, um das Standardbeispiel zu verwenden."
+      },
+      "preview": "Vorschau",
+      "save": "Speichern",
+      "saving": "Wird gespeichert…",
+      "reset": "Änderungen verwerfen",
+      "back": "Zurück zu Einstellungen"
+    },
     "themeDesigner": {
       "back": "Zurück zu den Einstellungen der Liste",
       "description": "Wähle eine Vorlage oder gestalte dein eigenes Design. Teilnehmende sehen Änderungen erst, wenn du speicherst.",
@@ -409,6 +436,7 @@
       "accent": "Akzentfarbe",
       "hex": "{color} (Hex-Code)",
       "fonts": "Schriften",
+      "fontNote": "Manche Schriftarten hängen von deinem Gerät ab. Die vier zusätzlichen Stile sind enthalten.",
       "headingFont": "Schrift für Überschriften",
       "bodyFont": "Schrift für Fließtext",
       "pattern": "Hintergrundmuster",
@@ -433,7 +461,11 @@
         "sans": "Ohne Serifen",
         "serif": "Mit Serifen",
         "rounded": "Abgerundet",
-        "mono": "Feste Zeichenbreite"
+        "mono": "Feste Zeichenbreite",
+        "humanist": "Humanistisch",
+        "geometric": "Geometrisch",
+        "oldstyle": "Klassische Buchschrift",
+        "slab": "Serifenbetont"
       },
       "patternOption": {
         "dots": "Punkte",

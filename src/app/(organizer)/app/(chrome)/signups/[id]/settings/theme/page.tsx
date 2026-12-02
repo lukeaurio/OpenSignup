@@ -41,6 +41,7 @@ export default async function ThemeDesignerPage({ params }: { params: Promise<{ 
       accent: t('hex', { color: t('accent') }),
     },
     fonts: t('fonts'),
+    fontNote: t('fontNote'),
     headingFont: t('headingFont'),
     bodyFont: t('bodyFont'),
     pattern: t('pattern'),
@@ -68,6 +69,10 @@ export default async function ThemeDesignerPage({ params }: { params: Promise<{ 
       serif: t('font.serif'),
       rounded: t('font.rounded'),
       mono: t('font.mono'),
+      humanist: t('font.humanist'),
+      geometric: t('font.geometric'),
+      oldstyle: t('font.oldstyle'),
+      slab: t('font.slab'),
     },
     patternOptions: {
       none: t('none'),

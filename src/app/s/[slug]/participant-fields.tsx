@@ -11,7 +11,7 @@ const INPUT_CLASS =
  */
 export function Field({
   label,
-  className = 'block',
+  className = 'block min-w-0',
   inputRef,
   children,
   ...input
@@ -23,7 +23,7 @@ export function Field({
 } & InputHTMLAttributes<HTMLInputElement>) {
   return (
     <label className={className}>
-      <span className="mb-1 block text-sm font-medium">{label}</span>
+      <span className="mb-1 block break-words text-sm font-medium">{label}</span>
       <input ref={inputRef} {...input} className={INPUT_CLASS} />
       {children}
     </label>
@@ -40,14 +40,21 @@ export function NotesAndSpots({
   notes,
   spots,
 }: {
-  notes: { defaultValue?: string; placeholder?: string };
+  notes: { label?: string; defaultValue?: string; placeholder?: string };
   spots?: { max: number | undefined; defaultValue: number; describedBy: string | undefined };
 }) {
   const t = useTranslations('participant.fields');
+  const { label, ...notesInput } = notes;
   const quantityMax = spots?.max === undefined ? QUANTITY_MAX : Math.min(spots.max, QUANTITY_MAX);
   return (
     <div className={spots ? 'grid grid-cols-[1fr_auto] gap-3' : undefined}>
-      <Field label={t('notes')} type="text" name="notes" maxLength={NOTES_MAX_LENGTH} {...notes} />
+      <Field
+        label={label || t('notes')}
+        type="text"
+        name="notes"
+        maxLength={NOTES_MAX_LENGTH}
+        {...notesInput}
+      />
       {spots ? (
         <Field
           label={t('spots')}

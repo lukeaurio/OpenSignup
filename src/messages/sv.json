@@ -50,6 +50,7 @@
       "email": "E-post",
       "emailOptional": "E-post (valfritt)",
       "notes": "Kommentar (valfritt)",
+      "optional": "valfritt",
       "spots": "Platser"
     },
     "defaults": {
@@ -318,6 +319,11 @@
         "design": "Temaredigerare",
         "help": "Gäller sidan du delar, grupper av pass och deltagarsidor."
       },
+      "responseDialog": {
+        "title": "Dialog för anmälan",
+        "help": "Fråga efter namnet på en maträtt, en medföljande gäst eller en annan kort kommentar när någon anmäler sig.",
+        "edit": "Anpassa dialogen för anmälan"
+      },
       "reminders": {
         "title": "Påminnelser",
         "on": "Deltagare som anger en e-postadress får en påminnelse {hours, plural, =24 {dagen före} one {# timme före} other {# timmar före}} sitt pass, enligt fältet {label}. Om du vill stänga av påminnelserna öppnar du Fält på fliken Bygg och väljer {label}.",
@@ -337,6 +343,27 @@
         "cancel": "Avbryt"
       }
     },
+    "responseDialog": {
+      "title": "Anpassa dialogen för anmälan",
+      "description": "Ändra instruktionerna och den valfria kommentaren som visas när någon anmäler sig. Namn, e-post och antal platser ändras inte. Svaren visas fortfarande som Kommentar på fliken Anmälningar.",
+      "instructions": {
+        "label": "Instruktioner",
+        "help": "Till exempel: Berätta vilken maträtt du tar med. Lämna tomt om inga instruktioner behövs."
+      },
+      "notesLabel": {
+        "label": "Kommentarsfältets rubrik",
+        "help": "Till exempel: Maträttens namn eller gästens namn. Lämna tomt för att använda Kommentar."
+      },
+      "notesPlaceholder": {
+        "label": "Exempelsvar",
+        "help": "Visas i det tomma fältet men skickas aldrig som ett svar. Lämna tomt för att använda standardexemplet."
+      },
+      "preview": "Förhandsvisning",
+      "save": "Spara",
+      "saving": "Sparar…",
+      "reset": "Ångra ändringar",
+      "back": "Tillbaka till Inställningar"
+    },
     "themeDesigner": {
       "back": "Tillbaka till anmälningslistans inställningar",
       "description": "Börja med ett färdigt tema eller skapa ett eget. Deltagarna ser inte ändringarna förrän du sparar.",
@@ -348,6 +375,7 @@
       "accent": "Accentfärg",
       "hex": "{color} (hexkod)",
       "fonts": "Typsnitt",
+      "fontNote": "Vissa typsnitt beror på din enhet. De fyra extra stilarna ingår.",
       "headingFont": "Typsnitt för rubriker",
       "bodyFont": "Typsnitt för brödtext",
       "pattern": "Bakgrundsmönster",
@@ -372,7 +400,11 @@
         "sans": "Utan seriffer",
         "serif": "Med seriffer",
         "rounded": "Rundat",
-        "mono": "Fast teckenbredd"
+        "mono": "Fast teckenbredd",
+        "humanist": "Humanistisk",
+        "geometric": "Geometrisk",
+        "oldstyle": "Klassisk bokstil",
+        "slab": "Plattseriff"
       },
       "patternOption": {
         "dots": "Prickar",

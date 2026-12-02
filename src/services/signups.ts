@@ -30,6 +30,7 @@ import { err, ok, type Result } from '@/lib/result';
 import { chooseAnchorRef } from '@/lib/reminder-fields';
 import { defaultTemplate, type SignupTemplate } from '@/lib/signup-templates';
 import { SignupThemeSchema } from '@/lib/signup-theme-schema';
+import { ResponseDialogSchema } from '@/lib/response-dialog-schema';
 import { slugBase, toSlug } from '@/lib/slug';
 import {
   type SlotFieldDefinition,
@@ -124,6 +125,19 @@ function checkSignupTheme(theme: unknown): Result<null, ServiceError> {
   );
 }
 
+function checkResponseDialog(value: unknown): Result<null, ServiceError> {
+  if (ResponseDialogSchema.safeParse(value).success) return ok(null);
+  return err(
+    serviceError(
+      'invalid_input',
+      'responseDialog must contain bounded text instructions and prompts',
+      {
+        field: 'settings.responseDialog',
+      },
+    ),
+  );
+}
+
 export interface SignupWithSlots extends SignupRow {
   slots: SlotRow[];
   fields: SlotFieldDefinition[];
@@ -155,6 +169,15 @@ export async function createSignup(
     requireWorkspaceAdmin(actor, workspaceId);
     const theme = checkSignupTheme(sentTheme);
     if (!theme.ok) return theme;
+  }
+  const sentDialog =
+    isObject(rawInput) && isObject(rawInput.settings)
+      ? rawInput.settings.responseDialog
+      : undefined;
+  if (sentDialog !== undefined) {
+    requireWorkspaceAdmin(actor, workspaceId);
+    const dialog = checkResponseDialog(sentDialog);
+    if (!dialog.ok) return dialog;
   }
 
   const input = parseInputSafe(SignupCreateInputSchema, rawInput, SIGNUP_INPUT_REASONS);
@@ -380,6 +403,13 @@ export async function updateSignup(
       if (sent.theme != null) {
         const theme = checkSignupTheme(sent.theme);
         if (!theme.ok) return theme;
+      }
+    }
+    if (Object.hasOwn(sent, 'responseDialog')) {
+      requireWorkspaceAdmin(actor, row.workspaceId);
+      if (sent.responseDialog != null) {
+        const dialog = checkResponseDialog(sent.responseDialog);
+        if (!dialog.ok) return dialog;
       }
     }
     if (isObject(rawInput) && isObject(rawInput.settings)) {

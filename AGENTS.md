@@ -1,0 +1,1 @@
+- Never delete or reset a database or its data unless the user explicitly asks.

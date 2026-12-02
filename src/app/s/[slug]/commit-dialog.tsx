@@ -17,6 +17,7 @@ import { PREFILL_KEY } from './prefill-key';
 import { Field, NotesAndSpots } from './participant-fields';
 import { ACTION_SIZING } from './slot-format';
 import { urlBreakSegments } from './url-breaks';
+import type { ResponseDialog } from '@/lib/response-dialog';
 
 interface CommitDialogProps {
   slotId: string;
@@ -67,6 +68,7 @@ interface CommitDialogProps {
    * box's help text mentions one only then.
    */
   sendsReminder: boolean;
+  responseDialog?: ResponseDialog;
 }
 
 /** What the sheet says went wrong, and whether to offer other slots. */
@@ -129,6 +131,7 @@ export default function CommitDialog({
   slug,
   requireEmail,
   sendsReminder,
+  responseDialog = {},
 }: CommitDialogProps) {
   const router = useRouter();
   // Its text, from the messages the page gives ClientMessages in the signup's
@@ -539,6 +542,11 @@ export default function CommitDialog({
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
+            {responseDialog.instructions ? (
+              <p className="whitespace-pre-wrap break-words text-sm text-ink-muted">
+                {responseDialog.instructions}
+              </p>
+            ) : null}
             <Field
               label={tFields('name')}
               inputRef={nameRef}
@@ -588,7 +596,12 @@ export default function CommitDialog({
               )}
             </div>
             <NotesAndSpots
-              notes={{ placeholder: t('notesPlaceholder') }}
+              notes={{
+                label: responseDialog.notesLabel
+                  ? `${responseDialog.notesLabel} (${tFields('optional')})`
+                  : tFields('notes'),
+                placeholder: responseDialog.notesPlaceholder || t('notesPlaceholder'),
+              }}
               spots={
                 askQuantity
                   ? {

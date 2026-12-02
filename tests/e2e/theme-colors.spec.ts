@@ -103,3 +103,58 @@ test('custom participant controls stay readable on extreme palettes', async ({ p
     );
   }
 });
+
+test('bundled fonts load and change the preview heading and body', async ({ page }) => {
+  const css = await readFile('src/app/globals.css', 'utf8');
+  const styles = await postcss([tailwindcss('./tailwind.config.ts')]).process(css, {
+    from: 'src/app/globals.css',
+  });
+  await page.route('http://theme.test/fonts/theme/*', async (route) => {
+    const name = new URL(route.request().url()).pathname.split('/').pop();
+    await route.fulfill({
+      body: await readFile(`public/fonts/theme/${name}`),
+      contentType: 'font/ttf',
+    });
+  });
+  await page.route('http://theme.test/', (route) => route.fulfill({ body: '' }));
+  await page.goto('http://theme.test/');
+  const widths = new Set<number>();
+  for (const font of ['humanist', 'geometric', 'oldstyle', 'slab'] as const) {
+    const theme = { ...customizeSignupTheme('classic'), headingFont: font, bodyFont: font };
+    const markup = renderToStaticMarkup(
+      createElement(
+        'div',
+        themeScope(theme) as HTMLAttributes<HTMLDivElement>,
+        createElement(
+          'header',
+          { className: 'signup-heading' },
+          createElement('h3', null, 'Preview'),
+        ),
+        createElement('span', null, 'Swedish Åäö German ß and a sample of this font'),
+      ),
+    );
+    await page.setContent(`<style>${styles.css}</style>${markup}`);
+    const heading = page.locator('h3');
+    const body = page.locator('span');
+    const family = await heading.evaluate((element) => getComputedStyle(element).fontFamily);
+    expect(await body.evaluate((element) => getComputedStyle(element).fontFamily)).toBe(family);
+    await page.evaluate(async (fontFamily) => {
+      await document.fonts.load(`400 16px ${fontFamily}`, 'Åäö ß');
+      await document.fonts.ready;
+    }, family);
+    expect(
+      await page.evaluate(
+        (fontFamily) => document.fonts.check(`400 16px ${fontFamily}`, 'Åäö ß'),
+        family,
+      ),
+    ).toBe(true);
+    widths.add(
+      await body.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getBoundingClientRect().width;
+      }),
+    );
+  }
+  expect(widths.size).toBe(4);
+});

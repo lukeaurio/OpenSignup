@@ -7,6 +7,7 @@ import { requireWorkspaceWrite } from '@/lib/policy';
 import { RateLimits, consumeRateLimit } from '@/lib/rate-limit';
 import { ok } from '@/lib/result';
 import { SignupThemePresetSchema } from '@/lib/signup-theme-schema';
+import { ResponseDialogSchema } from '@/lib/response-dialog-schema';
 import {
   SIGNUP_INPUT_REASONS,
   SignupSettingsSchema,
@@ -118,6 +119,7 @@ const settingsShape = SignupSettingsSchema.removeDefault().omit({
   ...UNREAD_SETTINGS,
   locale: true,
   theme: true,
+  responseDialog: true,
 }).shape;
 type WithoutDefaults<T extends z.ZodRawShape> = {
   [K in keyof T]: T[K] extends z.ZodDefault<infer Inner> ? Inner : T[K];
@@ -138,6 +140,9 @@ const SparseSettingsSchema = z
       ),
     theme: SignupThemePresetSchema.nullable().describe(
       'The preset for the shared signup page and slot groups. Only a workspace owner or admin may set or clear it. Setting a preset replaces a custom design; null restores Classic.',
+    ),
+    responseDialog: ResponseDialogSchema.nullable().describe(
+      'Public instructions and an optional notes prompt for the initial signup response dialog only. Only a workspace owner or admin may change it. Replaces this dialog configuration; null restores the default wording. Answers remain notes, not extra spots.',
     ),
   })
   .partial()

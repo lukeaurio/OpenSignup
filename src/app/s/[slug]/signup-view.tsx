@@ -9,6 +9,8 @@ import { willSendReminder } from '@/lib/reminder-eligibility';
 import type { SignupTheme } from '@/lib/signup-theme';
 import { signupTheme } from '@/lib/signup-theme-schema';
 import { themeScope } from '@/lib/signup-theme-style';
+import type { ResponseDialog } from '@/lib/response-dialog';
+import { responseDialog } from '@/lib/response-dialog-schema';
 import { Banner } from '@/components/banner';
 import { COMMIT_DIALOG_NAMESPACES } from './client-namespaces';
 import CommitDialog from './commit-dialog';
@@ -44,7 +46,10 @@ export function toSignupViewProps(
   signup: Parameters<typeof toSignupViewSlots>[0] &
     Parameters<typeof toSignupViewSignup>[0] & { slug: string },
   committedBySlot?: Record<string, number>,
-): Pick<SignupViewProps, 'signup' | 'fields' | 'groupByRef' | 'slots' | 'slug' | 'theme'> {
+): Pick<
+  SignupViewProps,
+  'signup' | 'fields' | 'groupByRef' | 'slots' | 'slug' | 'theme' | 'responseDialog'
+> {
   return {
     signup: toSignupViewSignup(signup),
     fields: signup.fields,
@@ -52,11 +57,13 @@ export function toSignupViewProps(
     slots: toSignupViewSlots(signup, committedBySlot),
     slug: signup.slug,
     theme: signupTheme(signup.settings.theme),
+    responseDialog: responseDialog(signup.settings.responseDialog),
   };
 }
 
 interface SignupViewCommonProps {
   theme?: SignupTheme;
+  responseDialog?: ResponseDialog;
   signup: SignupViewSignup;
   fields: SignupViewField[];
   groupByRef: string | null;
@@ -362,6 +369,7 @@ export function SignupViewBody(props: SignupViewProps) {
                             signupTitle={signup.title}
                             slug={slug}
                             requireEmail={signup.requireEmail}
+                            responseDialog={props.responseDialog}
                             sendsReminder={willSendReminder({
                               sendReminders: signup.sendReminders,
                               slotAt: slot.slotAt ? new Date(slot.slotAt) : null,

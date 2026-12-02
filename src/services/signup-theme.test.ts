@@ -205,3 +205,138 @@ describe('signup theme service boundary', () => {
     expect(fx.set).not.toHaveBeenCalled();
   });
 });
+
+describe('signup response dialog service boundary', () => {
+  const responseDialog = {
+    instructions: 'Choose every slot you can cover.',
+    notesLabel: 'Anything we should know?',
+    notesPlaceholder: 'Optional details',
+  };
+
+  it.each(['owner', 'admin'] as const)(
+    '%s can create, change and clear response dialog configuration',
+    async (role) => {
+      const fx = fixture();
+      const actor = organizer(role);
+      const created = await createSignup(
+        fx.db,
+        actor,
+        'ws_theme',
+        { title: 'Theme test', settings: { responseDialog } },
+        { template },
+      );
+      expect(created).toMatchObject({ ok: true, value: { settings: { responseDialog } } });
+
+      const changed = { instructions: 'Pick your slots.' };
+      const updated = await updateSignup(fx.db, actor, 'sig_theme', {
+        settings: { responseDialog: changed },
+      });
+      expect(updated).toMatchObject({
+        ok: true,
+        value: { settings: { responseDialog: changed } },
+      });
+
+      const cleared = await updateSignup(fx.db, actor, 'sig_theme', {
+        settings: { responseDialog: null },
+      });
+      expect(cleared.ok).toBe(true);
+      expect(fx.stored().settings).not.toHaveProperty('responseDialog');
+    },
+  );
+
+  it.each(['editor', 'viewer', null] as const)(
+    '%s cannot set or clear response dialog configuration',
+    async (role) => {
+      const fx = fixture({ responseDialog });
+      for (const value of [responseDialog, null]) {
+        const input = { title: 'Theme test', settings: { responseDialog: value } };
+        await expect(
+          createSignup(fx.db, organizer(role), 'ws_theme', input, { template }),
+        ).rejects.toMatchObject({ serviceError: { code: 'forbidden' } });
+        await expect(
+          updateSignup(fx.db, organizer(role), 'sig_theme', input),
+        ).rejects.toMatchObject({ serviceError: { code: 'forbidden' } });
+      }
+      expect(fx.set).not.toHaveBeenCalled();
+      expect(fx.values).not.toHaveBeenCalled();
+    },
+  );
+
+  it('does not let an editor clear response dialog configuration with explicit undefined', async () => {
+    const fx = fixture({ responseDialog });
+    await expect(
+      updateSignup(fx.db, organizer('editor'), 'sig_theme', {
+        settings: { responseDialog: undefined },
+      }),
+    ).rejects.toMatchObject({ serviceError: { code: 'forbidden' } });
+    expect(fx.set).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { instructions: 'x'.repeat(501) },
+    { notesLabel: 'x'.repeat(81) },
+    { notesPlaceholder: 'x'.repeat(201) },
+    { instructions: 7 },
+    { unknown: 'value' },
+    'instructions',
+    7,
+  ])('rejects caller response dialog %j on both mutations without writing', async (value) => {
+    const fx = fixture({ responseDialog, requireEmail: false });
+    const input = {
+      title: 'Theme test',
+      settings: { responseDialog: value, sendReminders: false },
+    };
+    const expected = {
+      ok: false,
+      error: { code: 'invalid_input', field: 'settings.responseDialog' },
+    };
+    expect(
+      await createSignup(fx.db, organizer('owner'), 'ws_theme', input, { template }),
+    ).toMatchObject(expected);
+    expect(await updateSignup(fx.db, organizer('owner'), 'sig_theme', input)).toMatchObject(
+      expected,
+    );
+    expect(fx.set).not.toHaveBeenCalled();
+    expect(fx.values).not.toHaveBeenCalled();
+    expect(fx.stored().settings).toEqual({ responseDialog, requireEmail: false });
+  });
+
+  it('rejects null on creation rather than treating it as missing configuration', async () => {
+    const fx = fixture();
+    expect(
+      await createSignup(
+        fx.db,
+        organizer('owner'),
+        'ws_theme',
+        { title: 'Theme test', settings: { responseDialog: null } },
+        { template },
+      ),
+    ).toMatchObject({
+      ok: false,
+      error: { code: 'invalid_input', field: 'settings.responseDialog' },
+    });
+    expect(fx.values).not.toHaveBeenCalled();
+  });
+
+  it('keeps theme and response dialog when an editor changes normal fields', async () => {
+    const fx = fixture({ theme: 'boho-christmas', responseDialog, requireEmail: false });
+    for (const input of [{ title: 'Changed title' }, { settings: { sendReminders: false } }]) {
+      const updated = await updateSignup(fx.db, organizer('editor'), 'sig_theme', input);
+      expect(updated.ok).toBe(true);
+      expect(fx.stored().settings).toMatchObject({
+        theme: 'boho-christmas',
+        responseDialog,
+        requireEmail: false,
+      });
+    }
+  });
+
+  it('does not block unrelated editor saves when stored response dialog is malformed', async () => {
+    const fx = fixture({ responseDialog: { instructions: 7 }, requireEmail: false });
+    const updated = await updateSignup(fx.db, organizer('editor'), 'sig_theme', {
+      settings: { sendReminders: false },
+    });
+    expect(updated.ok).toBe(true);
+    expect(fx.stored().settings).toMatchObject({ requireEmail: false, sendReminders: false });
+  });
+});

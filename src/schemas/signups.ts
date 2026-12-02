@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { ZodIssueReasons } from '@/lib/errors';
 import { SignupThemeSchema } from '@/lib/signup-theme-schema';
+import { ResponseDialogSchema } from '@/lib/response-dialog-schema';
 import {
   DESCRIPTION_MAX_LENGTH,
   TITLE_MAX_LENGTH,
@@ -56,6 +57,8 @@ export const SignupSettingsSchema = z
      * and only workspace owners or admins may set or clear it.
      */
     theme: SignupThemeSchema.optional().catch(undefined),
+    /** Only the initial response dialog; raw writes are checked by the service. */
+    responseDialog: ResponseDialogSchema.optional().catch(undefined),
   })
   .default({});
 

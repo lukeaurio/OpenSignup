@@ -43,6 +43,7 @@ const text: ThemeDesignerText = {
     accent: 'Accent hex',
   },
   fonts: 'Fonts',
+  fontNote: 'Available fonts depend on your device.',
   headingFont: 'Heading font',
   bodyFont: 'Body font',
   pattern: 'Pattern',
@@ -65,7 +66,16 @@ const text: ThemeDesignerText = {
   invalidImage: 'Use JPEG, PNG, or WebP',
   imageTooLarge: 'Image is too large',
   imageProcessingFailed: 'Could not process image',
-  fontOptions: { sans: 'Sans', serif: 'Serif', rounded: 'Rounded', mono: 'Mono' },
+  fontOptions: {
+    sans: 'Sans',
+    serif: 'Serif',
+    rounded: 'Rounded',
+    mono: 'Mono',
+    humanist: 'Humanist',
+    geometric: 'Geometric',
+    oldstyle: 'Classic book',
+    slab: 'Slab serif',
+  },
   patternOptions: { none: 'None', dots: 'Dots', grid: 'Grid', stripes: 'Stripes' },
   cornerOptions: { soft: 'Soft', round: 'Round', square: 'Square' },
   ornamentOptions: { none: 'None', sprig: 'Sprig', stars: 'Stars', hearts: 'Hearts' },
@@ -83,6 +93,21 @@ describe('<ThemeDesigner />', () => {
     await waitFor(() => expect(save).toHaveBeenCalledOnce());
     expect(save.mock.calls.at(0)?.[0]).toMatchObject({ kind: 'custom', banner: null });
     expect(await screen.findByRole('status')).toHaveTextContent('Saved');
+  });
+
+  it('offers every font and saves a new font choice', async () => {
+    const save = vi.fn(async (_theme: SignupTheme) => null);
+    render(<ThemeDesigner initial={custom} title="Bake sale" save={save} text={text} />);
+
+    expect(screen.getByLabelText('Heading font')).toHaveTextContent(
+      'SansSerifRoundedMonoHumanistGeometricClassic bookSlab serif',
+    );
+    fireEvent.change(screen.getByLabelText('Heading font'), { target: { value: 'slab' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith(expect.objectContaining({ headingFont: 'slab' })),
+    );
   });
 
   it('warns when text and background lack contrast', () => {

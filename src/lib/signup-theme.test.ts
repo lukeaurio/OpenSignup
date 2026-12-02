@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SIGNUP_THEMES, customizeSignupTheme } from './signup-theme';
+import { SIGNUP_THEMES, SIGNUP_THEME_FONTS, customizeSignupTheme } from './signup-theme';
 import { SignupThemeSchema, signupTheme } from './signup-theme-schema';
 
 describe('signupTheme', () => {
@@ -20,6 +20,15 @@ describe('signupTheme', () => {
     const design = customizeSignupTheme(preset);
     expect(SignupThemeSchema.parse(design)).toEqual(design);
     expect(signupTheme(design)).toEqual(design);
+  });
+
+  it.each(SIGNUP_THEME_FONTS)('accepts the %s font for headings and body text', (font) => {
+    const design = {
+      ...customizeSignupTheme('classic'),
+      headingFont: font,
+      bodyFont: font,
+    };
+    expect(SignupThemeSchema.parse(design)).toEqual(design);
   });
 
   it.each([

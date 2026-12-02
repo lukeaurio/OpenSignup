@@ -1,12 +1,16 @@
 import type { CSSProperties } from 'react';
-import { themeContrast, themeRgb, type SignupTheme } from './signup-theme';
+import { themeContrast, themeRgb, type CustomSignupTheme, type SignupTheme } from './signup-theme';
 
 const fonts = {
   sans: 'var(--font-inter), system-ui, sans-serif',
   serif: 'Georgia, "Times New Roman", serif',
   rounded: 'ui-rounded, "Trebuchet MS", system-ui, sans-serif',
   mono: 'ui-monospace, Consolas, monospace',
-};
+  humanist: '"Signup Cabin", sans-serif',
+  geometric: '"Signup Outfit", sans-serif',
+  oldstyle: '"Signup Libre Baskerville", serif',
+  slab: '"Signup Roboto Slab", serif',
+} satisfies Record<CustomSignupTheme['headingFont'], string>;
 
 export function themeScope(theme: SignupTheme) {
   if (typeof theme === 'string') return { 'data-signup-theme': theme };

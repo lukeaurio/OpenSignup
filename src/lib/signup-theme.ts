@@ -1,7 +1,16 @@
 import type { CustomSignupTheme, SignupTheme } from './signup-theme-schema';
 
 export const SIGNUP_THEMES = ['classic', 'boho-christmas'] as const;
-export const SIGNUP_THEME_FONTS = ['sans', 'serif', 'rounded', 'mono'] as const;
+export const SIGNUP_THEME_FONTS = [
+  'sans',
+  'serif',
+  'rounded',
+  'mono',
+  'humanist',
+  'geometric',
+  'oldstyle',
+  'slab',
+] as const;
 export const SIGNUP_THEME_PATTERNS = ['none', 'dots', 'grid', 'stripes'] as const;
 export const SIGNUP_THEME_CORNERS = ['soft', 'round', 'square'] as const;
 export const SIGNUP_THEME_ORNAMENTS = ['none', 'sprig', 'stars', 'hearts'] as const;

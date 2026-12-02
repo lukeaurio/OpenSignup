@@ -196,6 +196,23 @@ export default async function SettingsTab({ params, searchParams }: PageParams) 
           {saved === '1' ? <SavedNotice role="status">{savedText}</SavedNotice> : null}
         </div>
       </form>
+      {role === 'owner' || role === 'admin' ? (
+        <section
+          aria-labelledby="response-dialog-heading"
+          className="space-y-2 rounded-xl border border-surface-sunk bg-white p-6"
+        >
+          <h2 id="response-dialog-heading" className="text-sm font-semibold">
+            {t('responseDialog.title')}
+          </h2>
+          <p className="text-sm text-ink-muted">{t('responseDialog.help')}</p>
+          <Link
+            href={`/app/signups/${id}/settings/response-dialog`}
+            className="inline-flex min-h-11 items-center text-sm font-medium text-brand underline"
+          >
+            {t('responseDialog.edit')}
+          </Link>
+        </section>
+      ) : null}
       <section
         aria-labelledby="reminders-heading"
         className="space-y-1 rounded-xl border border-surface-sunk bg-white p-6"

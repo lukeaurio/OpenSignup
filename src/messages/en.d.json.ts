@@ -53,6 +53,7 @@ declare const messages: {
       "email": "Email",
       "emailOptional": "Email (optional)",
       "notes": "Notes (optional)",
+      "optional": "optional",
       "spots": "Spots"
     },
     "defaults": {
@@ -382,6 +383,11 @@ declare const messages: {
         "design": "Theme designer",
         "help": "Applies to this signup's shared page, slot groups and participant pages."
       },
+      "responseDialog": {
+        "title": "Response dialog",
+        "help": "Ask for a dish name, a guest's name or another short note when someone signs up.",
+        "edit": "Customize response dialog"
+      },
       "reminders": {
         "title": "Reminders",
         "on": "People who give an email get a reminder {hours, plural, =24 {the day before} one {# hour before} other {# hours before}} their slot's {label}. To turn reminders off, open Fields on the Build tab and choose {label}.",
@@ -401,6 +407,27 @@ declare const messages: {
         "cancel": "Cancel"
       }
     },
+    "responseDialog": {
+      "title": "Customize response dialog",
+      "description": "Change the instructions and optional note people see when they sign up. Name, email and spots stay the same. Answers still appear as Notes in Responses.",
+      "instructions": {
+        "label": "Instructions",
+        "help": "For example: Tell us which dish you are bringing. Leave blank for no instructions."
+      },
+      "notesLabel": {
+        "label": "Note field label",
+        "help": "For example: Dish name or Guest's name. Leave blank to use Notes."
+      },
+      "notesPlaceholder": {
+        "label": "Example answer",
+        "help": "Shown inside the empty box, never submitted as an answer. Leave blank to use the default example."
+      },
+      "preview": "Live preview",
+      "save": "Save",
+      "saving": "Saving…",
+      "reset": "Undo changes",
+      "back": "Back to Settings"
+    },
     "themeDesigner": {
       "back": "Back to signup settings",
       "description": "Start with a preset or make it your own. Changes aren't visible to participants until you save.",
@@ -412,6 +439,7 @@ declare const messages: {
       "accent": "Accent color",
       "hex": "{color} (hex code)",
       "fonts": "Fonts",
+      "fontNote": "Some fonts depend on your device; the four additional styles are included.",
       "headingFont": "Heading font",
       "bodyFont": "Body font",
       "pattern": "Background pattern",
@@ -436,7 +464,11 @@ declare const messages: {
         "sans": "Sans serif",
         "serif": "Serif",
         "rounded": "Rounded",
-        "mono": "Monospace"
+        "mono": "Monospace",
+        "humanist": "Humanist",
+        "geometric": "Geometric",
+        "oldstyle": "Classic book",
+        "slab": "Slab serif"
       },
       "patternOption": {
         "dots": "Dots",

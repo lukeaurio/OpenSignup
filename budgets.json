@@ -7,17 +7,19 @@
   },
   "firstLoadJsKb": {
     "/s/[slug]": 130.3,
-    "/s/[slug]/c/[id]": 113.5,
+    "/s/[slug]/c/[id]": 113.8,
     "/": 131.5,
     "/login": 110,
     "/help/[slug]": 113,
-    "/app/signups/new": 119.9,
+    "/app/settings/connected-apps": 108.1,
+    "/app/signups/new": 120,
     "/app/signups/[id]": 130,
-    "/app/signups/[id]/build": 152.1,
+    "/app/signups/[id]/build": 152.3,
     "/app/signups/[id]/edit": 130,
     "/app/signups/[id]/preview": 130.5,
     "/app/signups/[id]/responses": 132,
-    "/app/signups/[id]/settings": 131,
+    "/app/signups/[id]/settings": 131.2,
+    "/app/signups/[id]/settings/response-dialog": 135,
     "/app/signups/[id]/settings/theme": 135,
     "*": 108
   }

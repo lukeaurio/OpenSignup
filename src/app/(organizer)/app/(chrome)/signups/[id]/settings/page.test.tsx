@@ -166,6 +166,25 @@ describe('Settings tab: Signup theme', () => {
   });
 });
 
+describe('Settings tab: response dialog', () => {
+  it.each(['owner', 'admin'] as const)('links to the editor for an %s', async (role) => {
+    stored.role = role;
+    await renderTab();
+    expect(screen.getByRole('link', { name: 'Customize response dialog' })).toHaveAttribute(
+      'href',
+      '/app/signups/sig_1/settings/response-dialog',
+    );
+  });
+
+  it.each(['editor', 'viewer', null] as const)('hides the editor for role %s', async (role) => {
+    stored.role = role;
+    await renderTab();
+    expect(
+      screen.queryByRole('link', { name: 'Customize response dialog' }),
+    ).not.toBeInTheDocument();
+  });
+});
+
 describe('Settings tab: Signup language', () => {
   beforeEach(shipOnlyEnglish);
 

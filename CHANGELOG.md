@@ -6,6 +6,7 @@ All notable changes to OpenSignup are documented here. Format follows [Keep a Ch
 
 ### Added
 
+- Workspace owners and admins can customize each signup's response dialog from **Settings**: instructions, an optional note label and an example answer, with a live preview. Responses still use the existing Notes field; slot fields, emails and edit pages are unchanged. The theme designer also offers four more system font families. The new editor has a 135 kB first-load JavaScript budget; existing route budgets rise by at most 0.3 kB for shared form changes and bundle reshuffling.
 - A pinned Nix development shell with `signup` commands for setup, builds, checks and Docker Compose. The Build tab's gzip budget increases by 0.1 kB for compression differences between Nix and upstream Node builds (20 bytes over the old limit on identical JavaScript).
 - Workspace owners and admins can choose **Classic** or **Boho Christmas** in each signup's **Settings**. The saved theme follows its shared page, slot groups, sign-up dialog, participant pages and preview; existing signups stay Classic. The preset uses existing JSON settings, with the same owner/admin restriction over REST and the AI connector. See `docs/signup-themes.md`.
 - **Theme designer** lets workspace owners and admins create a custom look for a signup. It previews colors, heading and body fonts, patterns, corners, decorations and a banner picture before saving. The browser resizes the picture and strips its metadata. No new storage service or migration is needed.

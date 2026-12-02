@@ -18,6 +18,14 @@ fonts, a background pattern, card corners and a decoration. The sample slots
 in the live preview update as you work. Low-contrast text must be fixed
 before you can save. Button label colors are chosen for you.
 
+### Fonts
+
+Choose from sans serif, serif, rounded, monospace, humanist, geometric, classic
+book and slab serif styles. The four additional styles use Cabin, Outfit, Libre
+Baskerville and Roboto Slab, bundled with OpenSignup under open-source licenses.
+The browser downloads a selected font from your OpenSignup site, not a font
+service. The original four styles use system fonts and may vary by device.
+
 You can upload one decorative JPEG, PNG or WebP banner up to 8 MiB. Your browser
 converts it to a small JPEG and strips its metadata before saving. The result is stored with the signup
 and shown to anyone who can open its page. Keep important details in the signup
