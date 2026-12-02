@@ -20,7 +20,7 @@
     "/app/signups/[id]/responses": 132,
     "/app/signups/[id]/settings": 131.2,
     "/app/signups/[id]/settings/response-dialog": 135,
-    "/app/signups/[id]/settings/theme": 135,
+    "/app/signups/[id]/settings/theme": 135.2,
     "*": 108
   }
 }

@@ -13,7 +13,3 @@ export function parseSignupThemeJson(source: string): SignupTheme | null {
     return null;
   }
 }
-
-export function formatSignupThemeJson(theme: SignupTheme): string {
-  return `${JSON.stringify(theme, null, 2)}\n`;
-}

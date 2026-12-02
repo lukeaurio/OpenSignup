@@ -91,6 +91,11 @@ html:not([data-signup-theme])[data-color-mode='dark']
   background-color: #be123c;
 }
 
+html:not([data-signup-theme])[data-color-mode='dark']
+  .bg-success.text-white:not([data-signup-theme] *) {
+  color: #0d1117;
+}
+
 .color-mode-toggle {
   position: fixed;
   z-index: 40;
@@ -142,6 +147,27 @@ html:not([data-signup-theme])[data-color-mode='dark']
 @layer components {
   .container-tight {
     @apply mx-auto w-full max-w-[720px] px-4 sm:px-6;
+  }
+
+  [data-signup-theme='classic'] {
+    color-scheme: light;
+    --signup-ink: 11 18 32;
+    --signup-ink-muted: 91 100 116;
+    --signup-ink-soft: 102 112 133;
+    --signup-brand: 31 111 235;
+    --signup-brand-hover: 22 88 196;
+    --signup-brand-soft: 219 231 255;
+    --signup-surface: 255 255 255;
+    --signup-surface-raised: 247 248 250;
+    --signup-surface-sunk: 238 241 245;
+    --signup-success: 24 117 68;
+    --signup-warn: 166 76 8;
+    --signup-danger: 190 18 60;
+  }
+
+  .signup-preview[data-signup-theme='classic'] {
+    color: rgb(var(--signup-ink));
+    background-color: rgb(var(--signup-surface));
   }
 
   [data-signup-theme='boho-christmas'] {

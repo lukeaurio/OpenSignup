@@ -24,7 +24,7 @@ export default function TermsPage() {
     <>
       <header className="space-y-2">
         <h1 className="text-3xl font-semibold tracking-tight">Terms of service</h1>
-        <p className="text-sm text-ink-muted">Last updated: 27 November 2026</p>
+        <p className="text-sm text-ink-muted">Last updated: 1 December 2026</p>
       </header>
 
       <section className="space-y-3">

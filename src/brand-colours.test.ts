@@ -66,14 +66,16 @@ describe('blue buttons', () => {
 
 describe('Boho Christmas colours', () => {
   const css = readFileSync(path.join(__dirname, 'app/globals.css'), 'utf8');
-  function colour(name: string): string {
-    const match = css.match(new RegExp(`--signup-${name}: (\\d+) (\\d+) (\\d+);`));
+  const palette = css.match(/\[data-signup-theme='boho-christmas'\]\s*\{([^}]+)\}/)?.[1];
+  if (!palette) throw new Error('Missing Boho Christmas palette');
+  const colour = (name: string): string => {
+    const match = palette.match(new RegExp(`--signup-${name}: (\\d+) (\\d+) (\\d+);`));
     if (!match) throw new Error(`Missing theme colour: ${name}`);
     return `#${match
       .slice(1)
       .map((n) => Number(n).toString(16).padStart(2, '0'))
       .join('')}`;
-  }
+  };
 
   it('keeps button text readable at rest and on hover', () => {
     for (const token of ['brand', 'brand-hover']) {

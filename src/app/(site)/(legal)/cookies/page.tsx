@@ -27,7 +27,7 @@ export default function CookiesPage() {
     <>
       <header className="space-y-2">
         <h1 className="text-3xl font-semibold tracking-tight">Cookies</h1>
-        <p className="text-sm text-ink-muted">Last updated: 12 November 2026</p>
+        <p className="text-sm text-ink-muted">Last updated: 1 December 2026</p>
       </header>
 
       <section className="space-y-3">
@@ -150,6 +150,12 @@ export default function CookiesPage() {
 
       <section className="space-y-3">
         <h2 className="text-xl font-semibold tracking-tight">Other storage in your browser</h2>
+        <p>
+          When you choose a light or dark appearance, your choice is saved in your browser&apos;s
+          local storage under the key <code>color-mode</code>. It is not sent to the server and
+          stays until you clear this site&apos;s data in your browser. Public signup pages use the
+          appearance chosen by their organizer instead.
+        </p>
         <p>
           After you sign up for a slot, the sign-up form saves the name and email address you
           entered in your browser&apos;s local storage, under the key <code>{PREFILL_KEY}</code>,

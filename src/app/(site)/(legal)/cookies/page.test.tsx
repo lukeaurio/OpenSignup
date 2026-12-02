@@ -48,6 +48,15 @@ describe('cookies page', () => {
     expect(screen.getByText(PREFILL_KEY).tagName).toBe('CODE');
   });
 
+  it('discloses the saved appearance choice and its limits', () => {
+    render(<CookiesPage />);
+    const paragraph = screen.getByText('color-mode').closest('p');
+    expect(paragraph?.textContent).toContain('light or dark appearance');
+    expect(paragraph?.textContent).toContain('not sent to the server');
+    expect(paragraph?.textContent).toContain("until you clear this site's data");
+    expect(paragraph?.textContent).toContain('appearance chosen by their organizer');
+  });
+
   it("names Magic Compose's draft warnings by their real session-storage key", () => {
     render(<CookiesPage />);
     expect(AI_DRAFT_WARNINGS_KEY_PREFIX).toBe('opensignup:ai-draft-warnings:');

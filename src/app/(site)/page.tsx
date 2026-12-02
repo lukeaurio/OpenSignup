@@ -3,6 +3,7 @@ import { SiteFooter } from '@/components/site-footer';
 import { buildLandingJsonLd, pageMetadata, serializeJsonLd } from '@/lib/seo';
 import { APP_ORIGIN, INSTANCE_NAME } from '@/lib/site-config';
 import { recordLandingView, trackAfterResponse } from '@/lib/view-tracker';
+import { ColorMode } from '../color-mode';
 import { DemoVideoCta } from './_components/DemoVideoCta';
 import { HomeExampleCard } from './_components/HomeExampleCard';
 import { StartSignupCta } from './_components/StartSignupCta';
@@ -44,7 +45,9 @@ export default async function LandingPage() {
           <Link href="/login" className="text-sm font-medium hover:underline">
             Organizer sign in
           </Link>
-          <div id="color-mode-slot" />
+          <div id="color-mode-slot">
+            <ColorMode lang="en" />
+          </div>
         </div>
       </header>
 

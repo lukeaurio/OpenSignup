@@ -21,7 +21,7 @@ import { REMINDER_LEAD_WORDS } from '@/lib/reminder-lead';
 import { PRIVACY_ADDITIONS } from '@/lib/privacy-additions';
 
 /** When this page's own text last changed, as YYYY-MM-DD. */
-const PAGE_UPDATED = '2026-11-27';
+const PAGE_UPDATED = '2026-12-01';
 
 /** The heading an instance's own sections go under (src/lib/privacy-additions.ts). */
 const ADDED_HEADING = 'Added on this site';

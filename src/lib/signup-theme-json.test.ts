@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { customizeSignupTheme } from './signup-theme';
-import { formatSignupThemeJson, parseSignupThemeJson } from './signup-theme-json';
+import { parseSignupThemeJson } from './signup-theme-json';
 
 describe('theme JSON', () => {
-  it('round trips presets and custom designs', () => {
+  it('parses presets and custom designs', () => {
     for (const theme of ['classic' as const, customizeSignupTheme('boho-christmas')]) {
-      expect(parseSignupThemeJson(formatSignupThemeJson(theme))).toEqual(theme);
+      expect(parseSignupThemeJson(JSON.stringify(theme))).toEqual(theme);
     }
   });
 

@@ -5,6 +5,7 @@ import { signOutOrganizer } from '@/auth/sign-out';
 import { localeOfOrganizer } from '@/i18n/locale';
 import { getServerTranslator } from '@/i18n/server';
 import { INSTANCE_NAME } from '@/lib/site-config';
+import { ColorMode } from '../../../color-mode';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = getServerTranslator(localeOfOrganizer(await getOrganizerSession()), 'organizer.chrome');
@@ -72,7 +73,9 @@ export default async function OrganizerLayout({
                 {t('signOut')}
               </button>
             </form>
-            <div id="color-mode-slot" />
+            <div id="color-mode-slot">
+              <ColorMode lang={locale} />
+            </div>
           </nav>
         </div>
       </header>

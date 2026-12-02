@@ -5,7 +5,7 @@ import { APP_ORIGIN, INSTANCE_NAME } from '@/lib/site-config';
 import type { SignupTheme } from '@/lib/signup-theme';
 import { themeScope } from '@/lib/signup-theme-style';
 import { inter } from './fonts';
-import { ColorMode } from './color-mode';
+import { ColorMode, colorModeScript } from './color-mode';
 import './globals.css';
 
 // What the root layouts share: `(site)/layout.tsx` (home, help, legal), the
@@ -87,9 +87,18 @@ export function RootShell({
       className={inter.variable}
       suppressHydrationWarning
     >
+      {!theme && (
+        <head>
+          <script dangerouslySetInnerHTML={{ __html: colorModeScript }} />
+        </head>
+      )}
       <body className="min-h-screen bg-surface text-ink antialiased">
         {children}
-        {!theme && <ColorMode lang={lang} />}
+        {!theme && (
+          <div id="color-mode-fallback" suppressHydrationWarning>
+            <ColorMode lang={lang} />
+          </div>
+        )}
       </body>
     </html>
   );

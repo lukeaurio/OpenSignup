@@ -12,7 +12,6 @@ import {
   type SignupTheme,
 } from '@/lib/signup-theme';
 import { themeScope } from '@/lib/signup-theme-style';
-import { formatSignupThemeJson, parseSignupThemeJson } from '@/lib/signup-theme-json';
 import { ThemeHeadingArt } from '@/app/s/[slug]/theme-heading';
 import { bannerImage, type BannerImageError } from './banner-image';
 
@@ -131,7 +130,10 @@ export function ThemeDesigner({ initial, title, save, text }: Props) {
     if (!file) return;
     setUploading(true);
     try {
-      const imported = file.size <= 100 * 1024 ? parseSignupThemeJson(await file.text()) : null;
+      const imported =
+        file.size <= 100 * 1024
+          ? (await import('@/lib/signup-theme-json')).parseSignupThemeJson(await file.text())
+          : null;
       if (!imported) {
         setNotice(text.invalidTheme);
         return;
@@ -147,7 +149,7 @@ export function ThemeDesigner({ initial, title, save, text }: Props) {
 
   function exportTheme() {
     const url = URL.createObjectURL(
-      new Blob([formatSignupThemeJson(theme)], { type: 'application/json' }),
+      new Blob([`${JSON.stringify(theme, null, 2)}\n`], { type: 'application/json' }),
     );
     const link = document.createElement('a');
     link.href = url;
@@ -209,7 +211,9 @@ export function ThemeDesigner({ initial, title, save, text }: Props) {
             <button
               type="button"
               onClick={exportTheme}
-              className="min-h-11 rounded-lg border border-surface-sunk px-4"
+              disabled={!readable}
+              aria-describedby={!readable ? `${id}-contrast-warning` : undefined}
+              className="min-h-11 rounded-lg border border-surface-sunk px-4 disabled:opacity-60"
             >
               {text.exportTheme}
             </button>
@@ -251,7 +255,11 @@ export function ThemeDesigner({ initial, title, save, text }: Props) {
                   ))}
                 </div>
                 {!readable && (
-                  <p role="alert" className="mt-3 text-sm font-medium text-danger">
+                  <p
+                    id={`${id}-contrast-warning`}
+                    role="alert"
+                    className="mt-3 text-sm font-medium text-danger"
+                  >
                     {text.contrastWarning}
                   </p>
                 )}
