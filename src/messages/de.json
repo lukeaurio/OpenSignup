@@ -376,6 +376,7 @@
         "legend": "Design der Liste",
         "classic": "Klassisch",
         "boho-christmas": "Boho-Weihnachten",
+        "dark": "Dunkel",
         "custom": "Eigenes Design",
         "design": "Designeditor",
         "help": "Gilt für die Seite, die du teilst, für Aufgabengruppen und für die Seiten für Teilnehmende."
@@ -429,6 +430,9 @@
       "back": "Zurück zu den Einstellungen der Liste",
       "description": "Wähle eine Vorlage oder gestalte dein eigenes Design. Teilnehmende sehen Änderungen erst, wenn du speicherst.",
       "startingPoint": "Ausgangspunkt",
+      "importTheme": "Design als JSON importieren",
+      "exportTheme": "Design als JSON exportieren",
+      "invalidTheme": "Die Datei enthält kein gültiges Design.",
       "colors": "Farben",
       "background": "Seitenhintergrund",
       "surface": "Kartenhintergrund",

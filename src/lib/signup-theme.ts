@@ -1,6 +1,6 @@
 import type { CustomSignupTheme, SignupTheme } from './signup-theme-schema';
 
-export const SIGNUP_THEMES = ['classic', 'boho-christmas'] as const;
+export const SIGNUP_THEMES = ['classic', 'boho-christmas', 'dark'] as const;
 export const SIGNUP_THEME_FONTS = [
   'sans',
   'serif',
@@ -19,12 +19,13 @@ export type { CustomSignupTheme, SignupTheme };
 export function customizeSignupTheme(theme: SignupTheme): CustomSignupTheme {
   if (typeof theme !== 'string') return theme;
   const festive = theme === 'boho-christmas';
+  const dark = theme === 'dark';
   return {
     kind: 'custom',
-    background: festive ? '#fffaf0' : '#ffffff',
-    surface: festive ? '#f6eedf' : '#f7f8fa',
-    text: festive ? '#39372f' : '#0b1220',
-    accent: festive ? '#39624f' : '#1f6feb',
+    background: dark ? '#0d1117' : festive ? '#fffaf0' : '#ffffff',
+    surface: dark ? '#161b22' : festive ? '#f6eedf' : '#f7f8fa',
+    text: dark ? '#e6edf3' : festive ? '#39372f' : '#0b1220',
+    accent: dark ? '#79b8ff' : festive ? '#39624f' : '#1f6feb',
     headingFont: festive ? 'serif' : 'sans',
     bodyFont: 'sans',
     pattern: festive ? 'dots' : 'none',

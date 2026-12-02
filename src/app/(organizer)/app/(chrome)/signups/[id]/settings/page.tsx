@@ -12,6 +12,7 @@ import { workspaceRole } from '@/lib/policy';
 import { findReminderFields } from '@/lib/reminder-fields';
 import { REMINDER_LEAD_HOURS } from '@/lib/reminder-lead';
 import { SIGNUP_THEMES } from '@/lib/signup-theme';
+import { themeScope } from '@/lib/signup-theme-style';
 import { signupTheme } from '@/lib/signup-theme-schema';
 import { requiresEmail, sendsReminders } from '@/schemas/signups';
 import { loadSignupForOrganizer } from '@/services/signups.cached';
@@ -157,7 +158,7 @@ export default async function SettingsTab({ params, searchParams }: PageParams) 
                           <span className="block text-sm font-medium">{t(`theme.${choice}`)}</span>
                           <span
                             aria-hidden="true"
-                            data-signup-theme={choice}
+                            {...themeScope(choice)}
                             className="mt-3 flex h-8 overflow-hidden rounded"
                           >
                             <span className="flex-1 bg-surface-raised" />

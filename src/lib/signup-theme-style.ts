@@ -1,5 +1,11 @@
 import type { CSSProperties } from 'react';
-import { themeContrast, themeRgb, type CustomSignupTheme, type SignupTheme } from './signup-theme';
+import {
+  customizeSignupTheme,
+  themeContrast,
+  themeRgb,
+  type CustomSignupTheme,
+  type SignupTheme,
+} from './signup-theme';
 
 const fonts = {
   sans: 'var(--font-inter), system-ui, sans-serif',
@@ -13,6 +19,7 @@ const fonts = {
 } satisfies Record<CustomSignupTheme['headingFont'], string>;
 
 export function themeScope(theme: SignupTheme) {
+  if (theme === 'dark') theme = customizeSignupTheme(theme);
   if (typeof theme === 'string') return { 'data-signup-theme': theme };
   const { background, surface, accent, text } = theme;
   const ink = themeRgb(text);

@@ -315,6 +315,7 @@
         "legend": "Anmälningslistans tema",
         "classic": "Klassiskt",
         "boho-christmas": "Bohemisk jul",
+        "dark": "Mörkt",
         "custom": "Eget tema",
         "design": "Temaredigerare",
         "help": "Gäller sidan du delar, grupper av pass och deltagarsidor."
@@ -368,6 +369,9 @@
       "back": "Tillbaka till anmälningslistans inställningar",
       "description": "Börja med ett färdigt tema eller skapa ett eget. Deltagarna ser inte ändringarna förrän du sparar.",
       "startingPoint": "Utgångspunkt",
+      "importTheme": "Importera tema som JSON",
+      "exportTheme": "Exportera tema som JSON",
+      "invalidTheme": "Filen innehåller inte ett giltigt tema.",
       "colors": "Färger",
       "background": "Sidans bakgrund",
       "surface": "Kortens bakgrund",

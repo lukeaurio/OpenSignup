@@ -12,6 +12,7 @@ import {
   type SignupTheme,
 } from '@/lib/signup-theme';
 import { themeScope } from '@/lib/signup-theme-style';
+import { formatSignupThemeJson, parseSignupThemeJson } from '@/lib/signup-theme-json';
 import { ThemeHeadingArt } from '@/app/s/[slug]/theme-heading';
 import { bannerImage, type BannerImageError } from './banner-image';
 
@@ -27,6 +28,10 @@ export interface ThemeDesignerText {
   custom: string;
   classic: string;
   christmas: string;
+  dark: string;
+  importTheme: string;
+  exportTheme: string;
+  invalidTheme: string;
   colors: string;
   background: string;
   surface: string;
@@ -120,6 +125,37 @@ export function ThemeDesigner({ initial, title, save, text }: Props) {
     }
   }
 
+  async function importTheme(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setUploading(true);
+    try {
+      const imported = file.size <= 100 * 1024 ? parseSignupThemeJson(await file.text()) : null;
+      if (!imported) {
+        setNotice(text.invalidTheme);
+        return;
+      }
+      setTheme(imported);
+      setNotice(null);
+    } catch {
+      setNotice(text.invalidTheme);
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function exportTheme() {
+    const url = URL.createObjectURL(
+      new Blob([formatSignupThemeJson(theme)], { type: 'application/json' }),
+    );
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'signup-theme.json';
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,1fr)]">
       <form onSubmit={submit} className="min-w-0 space-y-5">
@@ -136,6 +172,7 @@ export function ThemeDesigner({ initial, title, save, text }: Props) {
                 [
                   ['classic', text.classic],
                   ['boho-christmas', text.christmas],
+                  ['dark', text.dark],
                   ['custom', text.custom],
                 ] as const
               ).map(([value, label]) => (
@@ -158,6 +195,25 @@ export function ThemeDesigner({ initial, title, save, text }: Props) {
               ))}
             </div>
           </fieldset>
+
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <label className="font-medium">
+              {text.importTheme}
+              <input
+                type="file"
+                accept=".json,application/json"
+                onChange={importTheme}
+                className="block"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={exportTheme}
+              className="min-h-11 rounded-lg border border-surface-sunk px-4"
+            >
+              {text.exportTheme}
+            </button>
+          </div>
 
           {custom && (
             <>

@@ -52,7 +52,7 @@ export default async function OrganizerLayout({
             </Link>
             <span className="hidden md:contents">{crumbs}</span>
           </nav>
-          <nav className="flex shrink-0 items-center gap-4">
+          <nav className="flex shrink-0 flex-wrap items-center justify-end gap-2 sm:gap-4">
             <Link href="/help" className="text-sm text-ink-muted transition hover:text-ink">
               {t('help')}
             </Link>
@@ -72,6 +72,7 @@ export default async function OrganizerLayout({
                 {t('signOut')}
               </button>
             </form>
+            <div id="color-mode-slot" />
           </nav>
         </div>
       </header>

@@ -37,10 +37,15 @@ export default async function LandingPage() {
     <div className="flex min-h-[100svh] flex-col bg-surface text-ink">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       <header className="flex items-center justify-between px-5 py-5 lg:px-12 lg:py-6">
-        <span className="text-lg font-semibold tracking-tight lg:text-xl">{INSTANCE_NAME}</span>
-        <Link href="/login" className="text-sm font-medium hover:underline">
-          Organizer sign in
-        </Link>
+        <span className="min-w-0 truncate text-lg font-semibold tracking-tight lg:text-xl">
+          {INSTANCE_NAME}
+        </span>
+        <div className="flex shrink-0 items-center gap-3">
+          <Link href="/login" className="text-sm font-medium hover:underline">
+            Organizer sign in
+          </Link>
+          <div id="color-mode-slot" />
+        </div>
       </header>
 
       <main className="mx-auto grid w-full max-w-[1280px] flex-1 grid-cols-1 items-center gap-10 px-5 pb-12 pt-2 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:px-12 lg:pb-16 lg:pt-4">

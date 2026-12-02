@@ -379,6 +379,7 @@ declare const messages: {
         "legend": "Signup theme",
         "classic": "Classic",
         "boho-christmas": "Boho Christmas",
+        "dark": "Dark",
         "custom": "Custom theme",
         "design": "Theme designer",
         "help": "Applies to this signup's shared page, slot groups and participant pages."
@@ -432,6 +433,9 @@ declare const messages: {
       "back": "Back to signup settings",
       "description": "Start with a preset or make it your own. Changes aren't visible to participants until you save.",
       "startingPoint": "Starting point",
+      "importTheme": "Import theme JSON",
+      "exportTheme": "Export theme JSON",
+      "invalidTheme": "This file is not a valid theme.",
       "colors": "Colors",
       "background": "Page background",
       "surface": "Card background",

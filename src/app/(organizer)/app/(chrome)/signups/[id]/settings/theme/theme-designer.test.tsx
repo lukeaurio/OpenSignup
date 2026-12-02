@@ -31,6 +31,10 @@ const text: ThemeDesignerText = {
   custom: 'Custom',
   classic: 'Classic',
   christmas: 'Christmas',
+  dark: 'Dark',
+  importTheme: 'Import theme',
+  exportTheme: 'Export theme',
+  invalidTheme: 'Invalid theme',
   colors: 'Colors',
   background: 'Background',
   surface: 'Surface',
@@ -82,6 +86,26 @@ const text: ThemeDesignerText = {
 };
 
 describe('<ThemeDesigner />', () => {
+  it('imports a dark preset and saves it', async () => {
+    const save = vi.fn(async (_theme: SignupTheme) => null);
+    render(<ThemeDesigner initial="classic" title="Bake sale" save={save} text={text} />);
+    const file = new File(['"dark"'], 'theme.json', { type: 'application/json' });
+    Object.defineProperty(file, 'text', { value: async () => '"dark"' });
+    fireEvent.change(screen.getByLabelText('Import theme'), { target: { files: [file] } });
+    await waitFor(() => expect(screen.getByLabelText('Dark')).toBeChecked());
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith('dark'));
+  });
+
+  it('rejects an invalid imported file', async () => {
+    render(<ThemeDesigner initial="classic" title="Bake sale" save={vi.fn()} text={text} />);
+    const file = new File(['{}'], 'theme.json');
+    Object.defineProperty(file, 'text', { value: async () => '{}' });
+    fireEvent.change(screen.getByLabelText('Import theme'), { target: { files: [file] } });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid theme');
+    expect(screen.getByLabelText('Classic')).toBeChecked();
+  });
+
   it('removes a banner and saves the edited custom theme', async () => {
     const save = vi.fn(async (_theme: SignupTheme) => null);
     render(<ThemeDesigner initial={custom} title="Bake sale" save={save} text={text} />);

@@ -6,17 +6,21 @@ blue appearance, until a workspace owner or admin changes it.
 ## Choose a theme
 
 1. Open a signup and choose **Settings**.
-2. Under **Signup theme**, choose **Classic** or **Boho Christmas**.
+2. Under **Signup theme**, choose **Classic**, **Boho Christmas** or **Dark**.
 3. Choose **Save**, then **Preview** to check the result.
 
 ## Make your own theme
 
-Open **Settings → Theme designer**. Pick **Classic** or **Boho Christmas** as a
+Open **Settings → Theme designer**. Pick **Classic**, **Boho Christmas** or **Dark** as a
 starting point, then select **Custom theme**. Change the page, card, text and
 accent colors with the color pickers or hex codes. Choose heading and body
 fonts, a background pattern, card corners and a decoration. The sample slots
 in the live preview update as you work. Low-contrast text must be fixed
 before you can save. Button label colors are chosen for you.
+
+Use **Export theme JSON** to download the current design, including any banner.
+Use **Import theme JSON** to load a previously exported file, then save it to
+apply it. The import validates colors, options and banner data.
 
 ### Fonts
 
@@ -52,7 +56,7 @@ existing link, and use its existing field-based slot grouping.
 
 The preset or custom design lives in `signups.settings.theme`. No migration
 is needed. `POST /api/signups` and `PATCH /api/signups/[id]` accept
-`settings.theme` as `"classic"`, `"boho-christmas"` or a validated custom object
+`settings.theme` as `"classic"`, `"boho-christmas"`, `"dark"` or a validated custom object
 with `kind: "custom"`, four `#RRGGBB` colors (`background`, `surface`, `text`,
 `accent`), `headingFont`, `bodyFont`, `pattern`, `corners`, `ornament` and `banner`.
 The enums are defined in [`signup-theme.ts`](../src/lib/signup-theme.ts). `banner`
