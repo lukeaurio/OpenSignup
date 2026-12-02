@@ -66,9 +66,9 @@ html:not([data-signup-theme])[data-color-mode='dark'] {
   --signup-ink: 230 237 243;
   --signup-ink-muted: 168 179 196;
   --signup-ink-soft: 168 179 196;
-  --signup-brand: 121 184 255;
-  --signup-brand-hover: 164 207 255;
-  --signup-brand-soft: 38 57 80;
+  --signup-brand: 241 160 183;
+  --signup-brand-hover: 255 208 220;
+  --signup-brand-soft: 70 37 50;
   --signup-surface: 13 17 23;
   --signup-surface-raised: 22 27 34;
   --signup-surface-sunk: 48 54 61;
@@ -83,7 +83,12 @@ html:not([data-signup-theme])[data-color-mode='dark'] .bg-white:not([data-signup
 
 html:not([data-signup-theme])[data-color-mode='dark']
   .bg-brand.text-white:not([data-signup-theme] *) {
-  background-color: #1658c4;
+  background-color: #a64867;
+}
+
+html:not([data-signup-theme])[data-color-mode='dark']
+  .bg-brand.text-white.hover\:bg-brand-hover:hover:not([data-signup-theme] *) {
+  background-color: #b44e70;
 }
 
 html:not([data-signup-theme])[data-color-mode='dark']

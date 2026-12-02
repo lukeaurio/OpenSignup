@@ -65,7 +65,7 @@ export function HomeExampleCard() {
           Ad-free · Run by {INSTANCE_NAME}
         </div>
       </div>
-      <span className="absolute -top-3 right-4 rounded-full bg-ink px-3 py-1.5 text-[11px] font-medium text-white">
+      <span className="absolute -top-3 right-4 rounded-full bg-brand px-3 py-1.5 text-[11px] font-medium text-white">
         Example
       </span>
     </div>

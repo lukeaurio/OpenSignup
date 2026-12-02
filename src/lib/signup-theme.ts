@@ -25,7 +25,7 @@ export function customizeSignupTheme(theme: SignupTheme): CustomSignupTheme {
     background: dark ? '#0d1117' : festive ? '#fffaf0' : '#ffffff',
     surface: dark ? '#161b22' : festive ? '#f6eedf' : '#f7f8fa',
     text: dark ? '#e6edf3' : festive ? '#39372f' : '#0b1220',
-    accent: dark ? '#79b8ff' : festive ? '#39624f' : '#1f6feb',
+    accent: dark ? '#a64867' : festive ? '#39624f' : '#1f6feb',
     headingFont: festive ? 'serif' : 'sans',
     bodyFont: 'sans',
     pattern: festive ? 'dots' : 'none',

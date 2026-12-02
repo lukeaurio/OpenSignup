@@ -4,12 +4,17 @@ import tailwindcss from 'tailwindcss';
 import { chromium, type Browser, type Page } from '@playwright/test';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { themeScope } from '../../lib/signup-theme-style';
+import { themeContrast } from '../../lib/signup-theme';
 
 const chromiumPath = process.env.CHROMIUM_PATH ?? chromium.executablePath();
 const rail = readFileSync('src/components/build-wysiwyg/EditingRail.tsx', 'utf8').match(
   /<div className="([^"]+)"/,
 )![1]!;
+const exampleBadge = readFileSync('src/app/(site)/_components/HomeExampleCard.tsx', 'utf8').match(
+  /<span className="([^"]+)">\s*Example\s*<\/span>/,
+)![1]!;
 const css = readFileSync('src/app/globals.css', 'utf8');
+const rgb = (color: string) => color.match(/\d+/g)!.map(Number);
 
 describe.skipIf(!existsSync(chromiumPath))('site and signup theme contrast', () => {
   let browser: Browser;
@@ -93,6 +98,36 @@ describe.skipIf(!existsSync(chromiumPath))('site and signup theme contrast', () 
     expect(await background('dark')).toBe('rgba(13, 17, 23, 0.95)');
   });
 
+  it('keeps the Example badge and burgundy accents readable in dark mode', async () => {
+    await page.evaluate((badge) => {
+      document.documentElement.removeAttribute('data-signup-theme');
+      document.documentElement.setAttribute('data-color-mode', 'dark');
+      document.body.innerHTML = `<main class="bg-surface-raised">
+        <span class="${badge}">Example</span>
+        <a class="text-brand hover:text-brand-hover" href="#home">Link</a>
+        <button class="bg-brand text-white hover:bg-brand-hover">Continue</button>
+      </main>`;
+    }, exampleBadge);
+
+    const colors = (selector: string) =>
+      page.locator(selector).evaluate((element) => {
+        const { color, backgroundColor } = getComputedStyle(element);
+        const surface = getComputedStyle(element.parentElement!).backgroundColor;
+        return { color, backgroundColor, surface };
+      });
+    const badge = await colors('main span');
+    expect(badge.backgroundColor).toBe('rgb(166, 72, 103)');
+    expect(themeContrast(rgb(badge.color), rgb(badge.backgroundColor))).toBeGreaterThanOrEqual(4.5);
+    const link = await colors('main a');
+    expect(themeContrast(rgb(link.color), rgb(link.surface))).toBeGreaterThanOrEqual(4.5);
+    await page.getByRole('button', { name: 'Continue' }).hover();
+    const button = await colors('main button');
+    expect(button.backgroundColor).not.toBe(badge.backgroundColor);
+    expect(themeContrast(rgb(button.color), rgb(button.backgroundColor))).toBeGreaterThanOrEqual(
+      4.5,
+    );
+  });
+
   it('keeps the signup Dark preset independent of site mode', async () => {
     const scope = themeScope('dark');
     expect(scope['data-signup-theme']).toBe('custom');
@@ -114,6 +149,7 @@ describe.skipIf(!existsSync(chromiumPath))('site and signup theme contrast', () 
       );
     const light = await colors('light');
     expect(light[0]).not.toBe(light[1]);
+    expect(scope.style).toMatchObject({ '--signup-brand': '166 72 103' });
     expect(await colors('dark')).toEqual(light);
   });
 });
