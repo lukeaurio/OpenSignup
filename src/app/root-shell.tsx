@@ -4,11 +4,13 @@ import { SHARE_IMAGES } from '@/lib/seo';
 import { APP_ORIGIN, INSTANCE_NAME } from '@/lib/site-config';
 import type { SignupTheme } from '@/lib/signup-theme';
 import { themeScope } from '@/lib/signup-theme-style';
+import { withSiteName } from '@/lib/tab-title';
 import { inter } from './fonts';
 import { ColorMode, colorModeScript } from './color-mode';
 import './globals.css';
 
 // What the root layouts share: `(site)/layout.tsx` (home, help, legal), the
+// home page in each other language, `(home)/<code>/layout.tsx`, the
 // organizer's three, `(organizer)/app/layout.tsx` (the organizer app),
 // `(organizer)/oauth/layout.tsx` (OAuth consent) and
 // `(organizer)/login/layout.tsx` (sign-in), and `s/[slug]/layout.tsx` (a
@@ -40,7 +42,7 @@ export const rootMetadata: Metadata = {
   metadataBase: new URL(APP_ORIGIN),
   title: {
     default: INSTANCE_NAME,
-    template: `%s · ${INSTANCE_NAME}`,
+    template: withSiteName('%s', INSTANCE_NAME),
   },
   description: DESCRIPTION,
   applicationName: INSTANCE_NAME,

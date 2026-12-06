@@ -15,6 +15,11 @@ export const SIGNUP_PATH_HEADER = 'x-opensignup-signup-path';
 /** What `toSlug` (src/lib/slug.ts) makes: lower-case letters, digits and hyphens. */
 const SLUG = /^[a-z0-9-]+$/;
 
+/** Whether `s` has the shape of a slug, so it could name a signup at all. */
+export function isSlug(s: string): boolean {
+  return SLUG.test(s);
+}
+
 /**
  * The slug in a public signup path (`/s/<slug>`, `/s/<slug>/c/<id>`), or null
  * for anything else. The header is request input like any other, so a segment
@@ -24,5 +29,14 @@ const SLUG = /^[a-z0-9-]+$/;
 export function slugFromSignupPath(path: string | null): string | null {
   const [root, s, slug] = path?.split('/') ?? [];
   if (root !== '' || s !== 's' || slug === undefined) return null;
-  return SLUG.test(slug) ? slug : null;
+  return isSlug(slug) ? slug : null;
+}
+
+/**
+ * Whether a public signup path is a signup's embed (`/s/<slug>/embed`), the
+ * one page another website may frame. The layout above every `/s` page leaves
+ * the site footer off it, since a root layout can't be replaced by a nested one.
+ */
+export function isEmbedPath(path: string | null): boolean {
+  return slugFromSignupPath(path) !== null && /^\/s\/[^/]+\/embed$/.test(path ?? '');
 }

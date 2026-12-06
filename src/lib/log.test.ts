@@ -34,6 +34,61 @@ function queryError() {
   );
 }
 
+function keyInsertError() {
+  return new DrizzleQueryError(
+    'insert into "signing_keys" ("kid", "alg", "jwk") values ($1, $2, $3)',
+    ['FAKE_KID', 'RS256', 'FAKE_PRIVATE_JWK'],
+    driverError(),
+  );
+}
+
+const SECRET_NAMES = [
+  'password',
+  'token',
+  'editToken',
+  'idempotencyKey',
+  'apiKey',
+  'RESEND_API_KEY',
+  'SMTP_PASSWORD',
+  'LLM_API_KEY',
+  'AUTH_SECRET',
+  'GOOGLE_CLIENT_SECRET',
+  'OAUTH_STATIC_CLIENTS',
+  'refreshToken',
+  'accessToken',
+  'callbackUrl',
+  'refresh_token',
+  'access_token',
+  'id_token',
+  'DATABASE_URL',
+  'sessionToken',
+];
+
+describe('the redact list covers every secret name, top level and one level down', () => {
+  const VALUE = 'SECRET-VALUE-3f9a';
+
+  it('drops each name in both positions and keeps a plain field', () => {
+    const { logger, output } = capture();
+    for (const name of SECRET_NAMES) {
+      logger.warn({ [name]: VALUE }, `top level ${name}`);
+      logger.warn({ signup: { [name]: VALUE } }, `one level down ${name}`);
+    }
+    logger.warn({ signupId: 'sig_0123456789' }, 'a plain field');
+    const text = output();
+    expect(text).not.toContain(VALUE);
+    expect(text).toContain('sig_0123456789');
+  });
+
+  it('keeps an error code, which is not a secret', () => {
+    const { logger, output } = capture();
+    logger.warn({ code: 'E_SIGNUP_FULL' }, 'a full signup');
+    logger.warn({ err: Object.assign(new Error('boom'), { code: '23505' }) }, 'a driver error');
+    const text = output();
+    expect(text).toContain('E_SIGNUP_FULL');
+    expect(text).toContain('23505');
+  });
+});
+
 describe('log: query errors', () => {
   it('logs the query and the driver error, never the params or the detail', () => {
     const { logger, output } = capture();
@@ -49,6 +104,16 @@ describe('log: query errors', () => {
     expect(line.err.message).toContain(QUERY);
     expect(line.err.message).toContain('duplicate key value violates unique constraint "x_pkey"');
     expect(line.err.stack).toContain('log.test.ts');
+  });
+
+  it('drops a fake private JWK from a key-insert error', () => {
+    const { logger, output } = capture();
+    logger.error({ err: keyInsertError() }, 'oauth: signing keys could not be created');
+    const out = output();
+    expect(out).not.toContain('FAKE_PRIVATE_JWK');
+    const line = JSON.parse(out) as { err: { message: string } };
+    expect(line.err.message).toContain('insert into "signing_keys"');
+    expect(out).toContain('duplicate key value');
   });
 
   it('scrubs a query error that is the cause of another error', () => {

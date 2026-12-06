@@ -1,5 +1,5 @@
 {
-  "id": "c2cf8841-16eb-4b44-803a-941d398908eb",
+  "id": "bf97e6f0-998a-4cff-9ccb-203aeda22106",
   "prevId": "b6a14dbe-46fc-4fa2-9e5a-7501a1b000df",
   "version": "7",
   "dialect": "postgresql",
@@ -368,6 +368,13 @@
           "notNull": true,
           "default": "'unlisted'"
         },
+        "theme": {
+          "name": "theme",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
         "opens_at": {
           "name": "opens_at",
           "type": "timestamp with time zone",
@@ -377,6 +384,12 @@
         "closes_at": {
           "name": "closes_at",
           "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "claim_token_hash": {
+          "name": "claim_token_hash",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -411,19 +424,6 @@
         "deleted_at": {
           "name": "deleted_at",
           "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "theme": {
-          "name": "theme",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::jsonb"
-        },
-        "claim_token_hash": {
-          "name": "claim_token_hash",
-          "type": "text",
           "primaryKey": false,
           "notNull": false
         }
@@ -718,6 +718,12 @@
           "notNull": true,
           "default": 0
         },
+        "price_cents": {
+          "name": "price_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "status": {
           "name": "status",
           "type": "text",
@@ -744,12 +750,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "price_cents": {
-          "name": "price_cents",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -900,6 +900,18 @@
           "primaryKey": false,
           "notNull": true
         },
+        "phone": {
+          "name": "phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "session_token_hash": {
+          "name": "session_token_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "reminders_opted_out_at": {
           "name": "reminders_opted_out_at",
           "type": "timestamp with time zone",
@@ -919,18 +931,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "phone": {
-          "name": "phone",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "session_token_hash": {
-          "name": "session_token_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -1071,12 +1071,18 @@
           "notNull": true,
           "default": "''"
         },
-        "share_note": {
-          "name": "share_note",
-          "type": "boolean",
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notes_visibility": {
+          "name": "notes_visibility",
+          "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "default": false
+          "default": "'public'"
         },
         "custom_field_values": {
           "name": "custom_field_values",
@@ -1084,6 +1090,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'{}'::jsonb"
+        },
+        "payment_id": {
+          "name": "payment_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "edit_token_hash": {
           "name": "edit_token_hash",
@@ -1114,19 +1126,6 @@
         "cancelled_at": {
           "name": "cancelled_at",
           "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "notes_visibility": {
-          "name": "notes_visibility",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'public'"
-        },
-        "payment_id": {
-          "name": "payment_id",
-          "type": "text",
           "primaryKey": false,
           "notNull": false
         }
@@ -1456,6 +1455,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "scope_id": {
+          "name": "scope_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "payload_encrypted": {
           "name": "payload_encrypted",
           "type": "text",
@@ -1480,12 +1485,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "scope_id": {
-          "name": "scope_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {

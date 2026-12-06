@@ -3,40 +3,40 @@ import Link from 'next/link';
 import { SESSION_MAX_AGE_DAYS } from '@/auth/session-lifetime';
 import { PREFILL_KEY } from '@/app/s/[slug]/prefill-key';
 import { AI_DRAFT_WARNINGS_KEY_PREFIX } from '@/components/magic-compose/ai-draft-warnings';
+import { COMMIT_COOKIE_NAME } from '@/lib/returning-participant';
+import { OAUTH_COOKIES } from '@/oauth/config';
 import { pageMetadata } from '@/lib/seo';
 import { INSTANCE_NAME } from '@/lib/site-config';
 import {
   COMMIT_COOKIE_AFTER_SLOT,
   COMMIT_COOKIE_MAX,
   COMMIT_COOKIE_MIN,
-  OAUTH_INTERACTION_LIFETIME,
   OAUTH_SESSION_LIFETIME,
+  CONNECTION_REQUEST_LIFETIME,
 } from '@/lib/lifetimes';
-import { COMMIT_COOKIE_NAME } from '@/lib/returning-participant';
-import { OAUTH_COOKIES } from '@/oauth/config';
+import { LegalHeader } from '../legal-header';
+
+/** When this page's text last changed, as YYYY-MM-DD. */
+const PAGE_UPDATED = '2026-12-03';
 
 export const metadata: Metadata = pageMetadata({
   path: '/cookies',
   title: 'Cookies',
-  description: `Every cookie ${INSTANCE_NAME} sets, what each one is for, and how long it lasts — plus why there are no advertising or cross-site tracking cookies here.`,
+  description: `The cookies and browser storage ${INSTANCE_NAME} uses, what they are for, and how long they last.`,
   siteName: INSTANCE_NAME,
 });
 
 export default function CookiesPage() {
   return (
     <>
-      <header className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight">Cookies</h1>
-        <p className="text-sm text-ink-muted">Last updated: 2 December 2026</p>
-      </header>
+      <LegalHeader title="Cookies" updated={PAGE_UPDATED} />
 
       <section className="space-y-3">
         <p>
-          {INSTANCE_NAME} sets only the cookies it needs to operate. It sets no analytics,
-          advertising, or cross-site tracking cookies. If the operator has enabled third-party
-          sign-in (for example, Google) and you use it, that provider may set cookies on its own
-          domain when you sign in there; those are governed by the provider&apos;s policies, not
-          ours.
+          {INSTANCE_NAME} uses cookies to keep organizers signed in, to let people get back to their
+          own sign-ups, and to connect apps. It uses no advertising cookies, and none that track you
+          across other sites. If you sign in with another provider, such as Google, that provider
+          may set its own cookies on its own site.
         </p>
       </section>
 
@@ -46,9 +46,9 @@ export default function CookiesPage() {
           <table className="w-full text-left text-sm">
             <thead className="bg-surface-raised text-ink-muted">
               <tr>
-                <th className="px-4 py-3 font-medium">Name</th>
-                <th className="px-4 py-3 font-medium">Purpose</th>
-                <th className="px-4 py-3 font-medium">Lifetime</th>
+                <th className="px-4 py-3 font-medium">Cookie</th>
+                <th className="px-4 py-3 font-medium">What they do</th>
+                <th className="px-4 py-3 font-medium">How long</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-surface-sunk">
@@ -121,7 +121,7 @@ export default function CookiesPage() {
                   Ties a pending connection request to the browser that started it, so only that
                   browser can approve it.
                 </td>
-                <td className="px-4 py-3">{OAUTH_INTERACTION_LIFETIME}</td>
+                <td className="px-4 py-3">{CONNECTION_REQUEST_LIFETIME}</td>
               </tr>
               <tr>
                 <td className="px-4 py-3 font-mono text-xs [overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
@@ -130,22 +130,11 @@ export default function CookiesPage() {
                 <td className="px-4 py-3">
                   Carries your allow-or-decline answer back to finish (or cancel) the connection.
                 </td>
-                <td className="px-4 py-3">{OAUTH_INTERACTION_LIFETIME}</td>
+                <td className="px-4 py-3">{CONNECTION_REQUEST_LIFETIME}</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p className="text-sm text-ink-muted">
-          The three <code>os_oauth_*</code> cookies are set only when an organizer connects an app
-          or AI assistant to their account, and each one is paired with a <code>.sig</code> cookie
-          of the same name and lifetime holding the signature that proves we set it. All of them are{' '}
-          <code>httpOnly</code>, limited to the page or endpoint that needs them, and marked{' '}
-          <code>Secure</code> over HTTPS. See the{' '}
-          <Link href="/privacy" className="text-brand underline">
-            privacy policy
-          </Link>{' '}
-          for what a connected app can reach and how to disconnect it.
-        </p>
       </section>
 
       <section className="space-y-3">
@@ -167,22 +156,9 @@ export default function CookiesPage() {
           filled in, so clear this site&apos;s data when you have finished.
         </p>
         <p>
-          When Magic Compose drafts a signup for an organizer, any warnings it has about the draft
-          are kept in that browser tab&apos;s session storage, under the key{' '}
-          <code>{AI_DRAFT_WARNINGS_KEY_PREFIX}</code> followed by the signup&apos;s ID, so the
-          draft&apos;s page can show them. They are never sent anywhere. They are removed when the
-          organizer dismisses them or publishes the signup, and the browser deletes them when the
-          tab closes.
-        </p>
-      </section>
-
-      <section className="space-y-3">
-        <h2 className="text-xl font-semibold tracking-tight">Why there is no cookie banner</h2>
-        <p>
-          Every cookie above is strictly necessary to make the service work — for sign-in, to let a
-          participant edit their own commitment, or to complete a connection an organizer asked for.
-          Under GDPR/ePrivacy, strictly-necessary cookies do not require a consent banner. That is
-          why you don&apos;t see a popup.
+          While an organizer reviews an AI-drafted signup, the browser tab also keeps that
+          draft&apos;s warnings under <code>{AI_DRAFT_WARNINGS_KEY_PREFIX}</code> until the tab is
+          closed.
         </p>
       </section>
 
@@ -193,7 +169,7 @@ export default function CookiesPage() {
           <Link href="/privacy" className="text-brand underline">
             privacy policy
           </Link>{' '}
-          for what data we store and how to request a copy or deletion.
+          for what data we keep and how to ask for a copy or deletion.
         </p>
       </section>
     </>

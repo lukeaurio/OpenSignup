@@ -11,7 +11,7 @@ const rail = readFileSync('src/components/build-wysiwyg/EditingRail.tsx', 'utf8'
   /<div className="([^"]+)"/,
 )![1]!;
 const exampleBadge = readFileSync('src/app/(site)/_components/HomeExampleCard.tsx', 'utf8').match(
-  /<span className="([^"]+)">\s*Example\s*<\/span>/,
+  /<span className="([^"]+)">\s*\{t\('badge'\)\}\s*<\/span>/,
 )![1]!;
 const css = readFileSync('src/app/globals.css', 'utf8');
 const rgb = (color: string) => color.match(/\d+/g)!.map(Number);
