@@ -32,6 +32,13 @@
       },
       "signedUp": "{count, plural, =1 {<b>Du är anmäld:</b> <slot>{name}</slot>} other {<b>Du har</b> <slot>{count, number} anmälningar</slot>}}",
       "editOrCancel": "Ändra eller avboka",
+      "sharedNotes": "Delade kommentarer",
+      "publicResponses": {
+        "title": "Aktuella anmälningar",
+        "name": "Namn",
+        "comments": "Kommentarer",
+        "empty": "Inga anmälningar än."
+      },
       "manage": "Hantera",
       "untitledSlot": "Pass utan namn",
       "edit": "Ändra",
@@ -42,8 +49,7 @@
     "slot": {
       "noValue": "(utan {label})",
       "left": "{left, number} kvar",
-      "leftOf": "{left, number} av {capacity, number} platser kvar",
-      "signedUp": "{count, plural, one {{count, number} anmäld} other {{count, number} anmälda}}"
+      "leftOf": "{left, number} av {capacity, number} platser kvar"
     },
     "fields": {
       "name": "Ditt namn",
@@ -51,6 +57,9 @@
       "emailOptional": "E-post (valfritt)",
       "notes": "Kommentar (valfritt)",
       "optional": "valfritt",
+      "notesRequired": "Kommentar (obligatoriskt)",
+      "required": "obligatoriskt",
+      "publicResponseNotice": "Alla som har länken till anmälningslistan kan se ditt namn och din kommentar. Skriv inget privat.",
       "spots": "Platser"
     },
     "defaults": {
@@ -69,6 +78,8 @@
       "didYouMean": "Menade du <suggestion>{email}</suggestion>?",
       "emailHelp": "Vi mejlar dig en länk för att ändra eller avboka{reminder, select, yes {, och en påminnelse innan det är dags} other {}}. Utan e-post behöver du spara länken som visas när du har anmält dig.",
       "notesPlaceholder": "Allergier, önskemål m.m.",
+      "shareNote": "Dela min kommentar med andra deltagare",
+      "shareNoteHelp": "Den som har en bekräftad anmälan kan läsa din kommentar. Skriv inget privat.",
       "seeAlternatives": "Visa alternativ",
       "unreachable": {
         "message": "Det gick inte att nå servern.",
@@ -126,6 +137,7 @@
         "check": "Kontrollera den och försök igen."
       },
       "notes": "Korta kommentaren till högst {max, number} tecken.",
+      "notesRequired": "Fyll i kommentarsfältet innan du anmäler dig.",
       "quantity": "Ange antalet platser som ett heltal från 1 till {max, number}.",
       "input": "Kontrollera det du har fyllt i och försök igen.",
       "rateLimit": {
@@ -320,6 +332,14 @@
         "design": "Temaredigerare",
         "help": "Gäller sidan du delar, grupper av pass och deltagarsidor."
       },
+      "shareResponseNotes": {
+        "label": "Dela kommentarer",
+        "help": "Den som har anmält sig kan läsa kommentarer som andra väljer att dela. Listan visar inte vem som skrev kommentaren. Privata kommentarer förblir privata."
+      },
+      "showResponseTable": {
+        "label": "Visa en tabell med anmälningar på inbjudan",
+        "help": "Alla som har länken kan se namn och kommentarer från alla aktuella anmälningar, även de som redan skickats in. Slå bara på det här om de deltagarna har gått med på att dela uppgifterna. E-postadresser visas inte."
+      },
       "responseDialog": {
         "title": "Dialog för anmälan",
         "help": "Fråga efter namnet på en maträtt, en medföljande gäst eller en annan kort kommentar när någon anmäler sig.",
@@ -346,7 +366,7 @@
     },
     "responseDialog": {
       "title": "Anpassa dialogen för anmälan",
-      "description": "Ändra instruktionerna och den valfria kommentaren som visas när någon anmäler sig. Namn, e-post och antal platser ändras inte. Svaren visas fortfarande som Kommentar på fliken Anmälningar.",
+      "description": "Ändra instruktionerna och kommentarsfältet som visas när någon anmäler sig. Namn, e-post och antal platser ändras inte. Svaren visas fortfarande som Kommentar på fliken Anmälningar.",
       "instructions": {
         "label": "Instruktioner",
         "help": "Till exempel: Berätta vilken maträtt du tar med. Lämna tomt om inga instruktioner behövs."
@@ -359,6 +379,7 @@
         "label": "Exempelsvar",
         "help": "Visas i det tomma fältet men skickas aldrig som ett svar. Lämna tomt för att använda standardexemplet."
       },
+      "notesRequired": "Kräv en kommentar",
       "preview": "Förhandsvisning",
       "save": "Spara",
       "saving": "Sparar…",

@@ -25,6 +25,8 @@ export const SignupSettingsSchema = z
   .object({
     requireEmail: z.boolean().default(true),
     allowNotes: z.boolean().default(true),
+    shareResponseNotes: z.boolean().default(false),
+    showResponseTable: z.boolean().optional(),
     showWhoSignedUp: z.boolean().default(true),
     maxCommitmentsPerParticipant: z.number().int().positive().optional(),
     lockoutHoursBeforeSlot: z.number().int().nonnegative().default(0),

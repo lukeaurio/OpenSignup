@@ -101,7 +101,7 @@ interface OpenSlots {
   one: string;
   /** Capacity 1, taken: Full. */
   full: string;
-  /** No date, no limit, one taken: "1 signed up", the plural's one. */
+  /** No date, no limit, one taken. */
   unlimitedOne: string;
   /** No date, no limit, two taken: "2 signed up", the plural's other. */
   unlimitedTwo: string;

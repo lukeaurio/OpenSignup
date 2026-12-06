@@ -15,12 +15,15 @@ const text: ResponseDialogEditorText = {
   notesLabelHelp: 'Answers use the existing optional notes box.',
   notesPlaceholder: 'Example answer',
   notesPlaceholderHelp: 'An example, not a saved answer.',
+  notesRequired: 'Require notes',
   preview: 'Preview',
   previewName: 'Your name',
   previewEmail: 'Email',
   defaultNotesLabel: 'Notes (optional)',
+  requiredNotesLabel: 'Notes (required)',
   defaultNotesPlaceholder: 'Allergies, preferences, etc.',
   optional: 'optional',
+  required: 'required',
   save: 'Save',
   saving: 'Saving',
   saved: 'Saved',
@@ -80,6 +83,29 @@ describe('<ResponseDialogEditor />', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not save');
+  });
+
+  it('previews, saves and clears the required notes setting', async () => {
+    const save = vi.fn(async (_dialog: ResponseDialog) => null);
+    render(<ResponseDialogEditor initial={{}} save={save} text={text} />);
+    const checkbox = screen.getByRole('checkbox', { name: 'Require notes' });
+    expect(checkbox).not.toBeChecked();
+    fireEvent.click(checkbox);
+    expect(screen.getByLabelText('Notes (required)')).toHaveValue('');
+    fireEvent.change(screen.getByLabelText('Response label'), { target: { value: 'Dish name' } });
+    expect(screen.getByLabelText('Dish name (required)')).toHaveValue('');
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByRole('status');
+    expect(save).toHaveBeenLastCalledWith({ notesLabel: 'Dish name', notesRequired: true });
+
+    fireEvent.click(checkbox);
+    expect(screen.getByLabelText('Dish name (optional)')).toHaveValue('');
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(checkbox).toBeChecked();
+    fireEvent.click(checkbox);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByRole('status');
+    expect(save).toHaveBeenLastCalledWith({ notesLabel: 'Dish name' });
   });
 
   it('restores defaults when cleared and resets to the latest saved wording', async () => {

@@ -12,14 +12,14 @@
     "/login": 110,
     "/help/[slug]": 113,
     "/app/settings/connected-apps": 108.1,
-    "/app/signups/new": 120,
+    "/app/signups/new": 120.1,
     "/app/signups/[id]": 130,
     "/app/signups/[id]/build": 152.3,
     "/app/signups/[id]/edit": 130,
     "/app/signups/[id]/preview": 130.5,
     "/app/signups/[id]/responses": 132,
     "/app/signups/[id]/settings": 131.2,
-    "/app/signups/[id]/settings/response-dialog": 135,
+    "/app/signups/[id]/settings/response-dialog": 135.1,
     "/app/signups/[id]/settings/theme": 135.2,
     "*": 108
   }

@@ -203,6 +203,7 @@ for (const locale of TEST_LOCALES) {
 
       // No date and no limit: no Spots box, and no reminder.
       sheet = await open(slots.unlimitedOne);
+      await expect(sheet.getByRole('spinbutton')).toHaveCount(0);
       await expect(sheet).toContainText(dialog('emailHelp', { reminder: 'no' }));
       await expectNoEnglish(sheet);
       await shot(page, 'sheet-undated', { sheet: true });

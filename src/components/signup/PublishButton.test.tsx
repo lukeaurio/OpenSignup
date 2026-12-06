@@ -512,6 +512,7 @@ describe('Done after the check’s fix', () => {
       initialSettings={{
         requireEmail: true,
         allowNotes: true,
+        shareResponseNotes: false,
         showWhoSignedUp: true,
         lockoutHoursBeforeSlot: 0,
         sendReminders: true,

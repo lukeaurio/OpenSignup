@@ -32,6 +32,13 @@
       },
       "signedUp": "{count, plural, =1 {<b>Du bist eingetragen:</b> <slot>{name}</slot>} other {<b>Du bist eingetragen</b> für <slot>{count, number} Aufgaben</slot>.}}",
       "editOrCancel": "Ändern oder austragen",
+      "sharedNotes": "Geteilte Anmerkungen",
+      "publicResponses": {
+        "title": "Aktuelle Einträge",
+        "name": "Name",
+        "comments": "Anmerkungen",
+        "empty": "Noch keine Einträge."
+      },
       "manage": "Verwalten",
       "untitledSlot": "Aufgabe ohne Namen",
       "edit": "Ändern",
@@ -42,8 +49,7 @@
     "slot": {
       "noValue": "(ohne {label})",
       "left": "{left, number} frei",
-      "leftOf": "{left, number} von {capacity, plural, one {{capacity, number} Platz} other {{capacity, number} Plätzen}} frei",
-      "signedUp": "{count, number} eingetragen"
+      "leftOf": "{left, number} von {capacity, plural, one {{capacity, number} Platz} other {{capacity, number} Plätzen}} frei"
     },
     "fields": {
       "name": "Dein Name",
@@ -51,6 +57,9 @@
       "emailOptional": "E-Mail (optional)",
       "notes": "Anmerkung (optional)",
       "optional": "freiwillig",
+      "notesRequired": "Anmerkung (Pflichtfeld)",
+      "required": "Pflichtfeld",
+      "publicResponseNotice": "Wer den Link zur Liste hat, kann deinen Namen und deine Anmerkung sehen. Lass private Angaben weg.",
       "spots": "Plätze"
     },
     "defaults": {
@@ -69,6 +78,8 @@
       "didYouMean": "Meintest du <suggestion>{email}</suggestion>?",
       "emailHelp": "Wir schicken dir per E-Mail einen Link zum Ändern oder Austragen{reminder, select, yes { und eine Erinnerung, bevor es so weit ist} other {}}. Gibst du keine E-Mail an, speichere dir den Link, den wir dir nach dem Eintragen zeigen.",
       "notesPlaceholder": "Allergien, Wünsche usw.",
+      "shareNote": "Meine Anmerkung mit anderen Teilnehmenden teilen",
+      "shareNoteHelp": "Wer einen bestätigten Platz hat, kann deine Anmerkung lesen. Lass private Angaben weg.",
       "seeAlternatives": "Alternativen ansehen",
       "unreachable": {
         "message": "Der Server ist nicht erreichbar.",
@@ -126,6 +137,7 @@
         "check": "Prüf sie und versuch es noch einmal."
       },
       "notes": "Kürze deine Anmerkung auf höchstens {max, number} Zeichen.",
+      "notesRequired": "Füll das Anmerkungsfeld aus, bevor du dich einträgst.",
       "quantity": "Gib als Anzahl der Plätze eine ganze Zahl von 1 bis {max, number} ein.",
       "input": "Prüf deine Angaben und versuch es noch einmal.",
       "rateLimit": {
@@ -381,6 +393,14 @@
         "design": "Designeditor",
         "help": "Gilt für die Seite, die du teilst, für Aufgabengruppen und für die Seiten für Teilnehmende."
       },
+      "shareResponseNotes": {
+        "label": "Anmerkungen teilen",
+        "help": "Wer sich eingetragen hat, kann Anmerkungen lesen, die andere teilen möchten. Die Liste zeigt nicht, von wem sie stammen. Private Anmerkungen bleiben privat."
+      },
+      "showResponseTable": {
+        "label": "Tabelle mit Einträgen auf der Einladung anzeigen",
+        "help": "Wer den Link hat, kann Namen und Anmerkungen aus allen aktuellen Einträgen sehen, auch aus bereits abgegebenen. Schalte das nur ein, wenn diese Teilnehmenden der Weitergabe zugestimmt haben. E-Mail-Adressen werden nicht angezeigt."
+      },
       "responseDialog": {
         "title": "Dialog zum Eintragen",
         "help": "Frag beim Eintragen nach dem Namen eines Gerichts, einer Begleitperson oder einer anderen kurzen Anmerkung.",
@@ -407,7 +427,7 @@
     },
     "responseDialog": {
       "title": "Dialog zum Eintragen anpassen",
-      "description": "Ändere die Hinweise und die freiwillige Anmerkung, die beim Eintragen erscheinen. Name, E-Mail und Anzahl der Plätze bleiben gleich. Antworten erscheinen weiterhin als Anmerkung im Tab „Einträge“.",
+      "description": "Ändere die Hinweise und das Anmerkungsfeld, die beim Eintragen erscheinen. Name, E-Mail und Anzahl der Plätze bleiben gleich. Antworten erscheinen weiterhin als Anmerkung im Tab „Einträge“.",
       "instructions": {
         "label": "Hinweise",
         "help": "Zum Beispiel: Sag uns, welches Gericht du mitbringst. Lass das Feld leer, wenn keine Hinweise nötig sind."
@@ -420,6 +440,7 @@
         "label": "Beispielantwort",
         "help": "Erscheint im leeren Feld, wird aber nie als Antwort gesendet. Lass das Feld leer, um das Standardbeispiel zu verwenden."
       },
+      "notesRequired": "Anmerkung verlangen",
       "preview": "Vorschau",
       "save": "Speichern",
       "saving": "Wird gespeichert…",

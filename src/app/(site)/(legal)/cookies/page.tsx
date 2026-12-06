@@ -27,7 +27,7 @@ export default function CookiesPage() {
     <>
       <header className="space-y-2">
         <h1 className="text-3xl font-semibold tracking-tight">Cookies</h1>
-        <p className="text-sm text-ink-muted">Last updated: 1 December 2026</p>
+        <p className="text-sm text-ink-muted">Last updated: 2 December 2026</p>
       </header>
 
       <section className="space-y-3">
@@ -94,8 +94,8 @@ export default function CookiesPage() {
                 <td className="px-4 py-3">
                   Keeps the private link to change or cancel each slot a participant signed up for,
                   so they can come back from the same browser without finding the link again,
-                  whether or not they gave an email. <code>httpOnly</code>; not readable from
-                  JavaScript.
+                  whether or not they gave an email. Also lets the signup page check whether this
+                  browser can see shared notes. <code>httpOnly</code>; not readable from JavaScript.
                 </td>
                 <td className="px-4 py-3">
                   {COMMIT_COOKIE_MIN}, or until {COMMIT_COOKIE_AFTER_SLOT} after the latest slot it

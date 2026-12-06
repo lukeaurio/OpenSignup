@@ -21,7 +21,7 @@ import { REMINDER_LEAD_WORDS } from '@/lib/reminder-lead';
 import { PRIVACY_ADDITIONS } from '@/lib/privacy-additions';
 
 /** When this page's own text last changed, as YYYY-MM-DD. */
-const PAGE_UPDATED = '2026-12-01';
+const PAGE_UPDATED = '2026-12-02';
 
 /** The heading an instance's own sections go under (src/lib/privacy-additions.ts). */
 const ADDED_HEADING = 'Added on this site';
@@ -208,8 +208,15 @@ export default function PrivacyPage() {
             later.
           </li>
           <li>
-            Your slot selection, quantity, and any optional notes. The organizer sees your note, so
-            put in it only what they need to know.
+            Your slot selection, quantity, and any optional notes. The organizer sees your note. If
+            the organizer allows note sharing and you choose to share your note, people with a
+            confirmed spot can read it on the signup page. The list does not include your name or
+            email address, but people can read any personal details you put in the note.
+          </li>
+          <li>
+            If the organizer enables the response table, anyone with the signup link can see your
+            display name and comment while your response is active. Your email address is not
+            included in the table.
           </li>
           <li>Whether you have opted out of reminder emails for that signup, and when.</li>
           {added ? (

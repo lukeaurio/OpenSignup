@@ -38,6 +38,8 @@ export default async function SettingsTab({ params, searchParams }: PageParams) 
   const theme = signupTheme(sig.settings.theme);
   const preset = typeof theme === 'string' ? theme : null;
   const requireEmail = requiresEmail(sig.settings);
+  const shareResponseNotes = sig.settings.shareResponseNotes === true;
+  const showResponseTable = sig.settings.showResponseTable === true;
   // The field reminders count from, or null when the slots have no date.
   const { dateField } = findReminderFields(sig.settings, sig.fields);
   const reminders = dateField ? { on: sendsReminders(sig.settings), label: dateField.label } : null;
@@ -73,7 +75,7 @@ export default async function SettingsTab({ params, searchParams }: PageParams) 
           value it was shown with, so Save sends only what changed
           (`saveSignupSettingsAction`). */}
       <form
-        key={`${requireEmail}-${current ?? ''}-${preset ?? 'custom'}`}
+        key={`${requireEmail}-${current ?? ''}-${preset ?? 'custom'}-${shareResponseNotes}-${showResponseTable}`}
         action={saveSignupSettingsAction.bind(null, id)}
         className="flex flex-col gap-4 rounded-xl border border-surface-sunk bg-white p-6"
       >
@@ -133,6 +135,46 @@ export default async function SettingsTab({ params, searchParams }: PageParams) 
           </fieldset>
         </section>
         {current ? <SignupLanguageSection current={current} t={t} /> : null}
+        {role === 'owner' || role === 'admin' ? (
+          <section className="space-y-2 border-t border-surface-sunk pt-4">
+            <input
+              type="hidden"
+              name="shareResponseNotesShown"
+              value={String(shareResponseNotes)}
+            />
+            <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+              <input
+                type="checkbox"
+                name="shareResponseNotes"
+                defaultChecked={shareResponseNotes}
+                aria-describedby="share-response-notes-help"
+                className="h-4 w-4 accent-brand"
+              />
+              {t('shareResponseNotes.label')}
+            </label>
+            <p id="share-response-notes-help" className="text-sm text-ink-muted">
+              {t('shareResponseNotes.help')}
+            </p>
+          </section>
+        ) : null}
+        {role === 'owner' || role === 'admin' ? (
+          <section className="space-y-2 border-t border-surface-sunk pt-4">
+            <input type="hidden" name="showResponseTableShown" value={String(showResponseTable)} />
+            <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+              <input
+                type="checkbox"
+                name="showResponseTable"
+                defaultChecked={showResponseTable}
+                aria-describedby="show-response-table-help"
+                className="h-4 w-4 accent-brand"
+              />
+              {t('showResponseTable.label')}
+            </label>
+            <p id="show-response-table-help" className="text-sm text-ink-muted">
+              {t('showResponseTable.help')}
+            </p>
+          </section>
+        ) : null}
         {role === 'owner' || role === 'admin' ? (
           <div className="border-t border-surface-sunk pt-4">
             <fieldset aria-describedby="signup-theme-help">

@@ -1,5 +1,12 @@
-import { describe, expect, it } from 'vitest';
-import { shownCommitmentStatus } from './commitments';
+import { describe, expect, it, vi } from 'vitest';
+import type { Db } from '@/db/client';
+import { listSharedResponseNotes, shownCommitmentStatus } from './commitments';
+
+it('does not read shared notes without verified viewer ids', async () => {
+  const select = vi.fn();
+  expect(await listSharedResponseNotes({ select } as unknown as Db, 'sig_1', [])).toEqual([]);
+  expect(select).not.toHaveBeenCalled();
+});
 
 type Ending = 'removed' | 'moved' | undefined;
 

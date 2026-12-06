@@ -24,7 +24,7 @@ export default function TermsPage() {
     <>
       <header className="space-y-2">
         <h1 className="text-3xl font-semibold tracking-tight">Terms of service</h1>
-        <p className="text-sm text-ink-muted">Last updated: 1 December 2026</p>
+        <p className="text-sm text-ink-muted">Last updated: 2 December 2026</p>
       </header>
 
       <section className="space-y-3">
@@ -126,6 +126,11 @@ export default function TermsPage() {
           Give a name the organizer will recognise, and an email address that is yours or that you
           have permission to use. Your link to change or cancel works like a password: anyone who
           has it can change or cancel your place, so don&apos;t share it.
+        </p>
+        <p>
+          If you choose to share a note, other people who have signed up can read what you write. If
+          the organizer enables the response table, anyone with the signup link can see your name
+          and comment. Leave out anything private, including other people&apos;s details.
         </p>
         <p>
           What you arrange through a signup is between you and its organizer. We are not part of

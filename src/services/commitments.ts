@@ -1,4 +1,5 @@
-import { and, asc, eq, gte, inArray, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, asc, eq, exists, gte, inArray, isNull, ne, or, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import type { Db, Queryable } from '@/db/client';
 import { activity } from '@/db/schema/activity';
 import { commitments, type Commitment as CommitmentRow } from '@/db/schema/commitments';
@@ -20,6 +21,7 @@ import { lockoutCutoff, signupShutReason, slotInLockout } from '@/lib/signup-clo
 import { parseInputSafe } from '@/lib/parse';
 import { requireWorkspaceWrite, type Actor } from '@/lib/policy';
 import { toPublicCommitment, type PublicCommitment } from '@/lib/public-commitment';
+import { responseDialog } from '@/lib/response-dialog-schema';
 import { err, ok, type Result } from '@/lib/result';
 import { editTokenFor, hashToken, idempotencyKeyHash, verifyHash } from '@/lib/token';
 import {
@@ -242,18 +244,22 @@ export async function commitToSlot(
 ): Promise<Result<CommitResult, ServiceError>> {
   const input = parseInputSafe(CommitmentCreateInputSchema, rawInput, COMMITMENT_INPUT_REASONS);
   if (!input.ok) return input;
-  const { email, idempotencyKey, ...data } = input.value;
+  const { email, idempotencyKey, shareNote, ...data } = input.value;
   // The key together with the request as parsed, so it finds an earlier
   // sign-up only when sent again with the same details.
   const keyHash =
     idempotencyKey === undefined
       ? undefined
-      : idempotencyKeyHash(idempotencyKey, { ...data, email: email ?? null });
+      : idempotencyKeyHash(idempotencyKey, {
+          ...data,
+          ...(shareNote === true ? { shareNote: true } : {}),
+          email: email ?? null,
+        });
   return commitParticipantToSlot(
     db,
     slotId,
     { email: email ?? null },
-    { ...data, idempotencyKeyHash: keyHash },
+    { ...data, shareNote, idempotencyKeyHash: keyHash },
   );
 }
 
@@ -264,8 +270,8 @@ export async function commitToSlot(
  * accepts, is always added. Someone moving from another slot
  * (`updateOwnCommitment`) passes their `participantId`, so the move keeps the
  * participant it had and never depends on the email or on `requireEmail`;
- * their name changes only when the move sends one. Every other check is the
- * same for both.
+ * their name changes only when the move sends one. Only new sign-ups must
+ * satisfy the response dialog's required fields.
  *
  * A sign-up sent with an `idempotencyKey` and details that an earlier one on
  * this slot was sent with (`idempotencyKeyHash`) gets that earlier commitment
@@ -287,6 +293,7 @@ async function commitParticipantToSlot(
   who: { email: string | null; participantId?: never } | { participantId: string; email?: never },
   data: Pick<CommitmentCreateInput, 'notes' | 'quantity'> & {
     name?: string;
+    shareNote?: boolean;
     idempotencyKeyHash?: string;
   },
   onRefused?: (payload: Record<string, unknown>) => void,
@@ -330,7 +337,7 @@ async function commitParticipantToSlot(
     // the lock's own, would miss a first try that held the lock meanwhile.
     // Before the checks below, since the place was taken when the first try
     // got through: a signup or slot that has closed or filled since, or an
-    // email made required since, does not undo it.
+    // field made required since, does not undo it.
     if (keyHash !== null) {
       const [earlier] = await tx
         .select()
@@ -370,6 +377,18 @@ async function commitParticipantToSlot(
           field: 'email',
           suggestion: 'Add your email and try again.',
           details: { reason: 'email_required' },
+        }),
+      );
+    }
+    if (
+      who.participantId === undefined &&
+      !data.notes?.trim() &&
+      responseDialog(signupRow.settings.responseDialog).notesRequired
+    ) {
+      return err(
+        serviceError('invalid_input', 'A response note is required for this signup.', {
+          field: 'notes',
+          details: { reason: 'notes_required' },
         }),
       );
     }
@@ -525,6 +544,7 @@ async function commitParticipantToSlot(
         status: 'confirmed',
         quantity: data.quantity,
         notes: data.notes ?? '',
+        shareNote: data.shareNote === true && signupRow.settings.shareResponseNotes === true,
         editTokenHash: hashToken(editToken),
         idempotencyKeyHash: keyHash,
       })
@@ -565,7 +585,10 @@ export async function getOwnCommitment(
   commitmentId: string,
   token: string,
 ): Promise<
-  Result<OwnCommitment & { signupSlug: string; signupLocale: string | null }, ServiceError>
+  Result<
+    OwnCommitment & { signupSlug: string; signupLocale: string | null; showResponseTable: boolean },
+    ServiceError
+  >
 > {
   const row = await db
     .select({
@@ -574,6 +597,7 @@ export async function getOwnCommitment(
       pemail: participants.email,
       slug: signups.slug,
       locale: sql<string | null>`${signups.settings}->>'locale'`,
+      showResponseTable: sql<boolean>`coalesce(${signups.settings}->'showResponseTable' = 'true'::jsonb, false)`,
     })
     .from(commitments)
     .innerJoin(participants, eq(participants.id, commitments.participantId))
@@ -595,6 +619,7 @@ export async function getOwnCommitment(
     participantEmail: found.pemail,
     signupSlug: found.slug,
     signupLocale: found.locale,
+    showResponseTable: found.showResponseTable,
   });
 }
 
@@ -628,6 +653,72 @@ export async function getOwnCommitmentsForSignup(
     out.push(toPublicCommitment(row));
   }
   return out;
+}
+
+/**
+ * Call only with ids verified by getOwnCommitmentsForSignup for this signup.
+ * Callers with the feature known to be off should skip this read entirely.
+ * The query rechecks the current setting and a confirmed viewer in one snapshot.
+ * Returns at most 500 notes, ordered by creation time then commitment id.
+ */
+export async function listSharedResponseNotes(
+  db: Db,
+  signupId: string,
+  verifiedViewerCommitmentIds: string[],
+): Promise<Array<{ slotId: string; note: string }>> {
+  if (verifiedViewerCommitmentIds.length === 0) return [];
+  const viewer = alias(commitments, 'shared_note_viewer');
+  const confirmedViewer = db
+    .select({ id: viewer.id })
+    .from(viewer)
+    .where(
+      and(
+        eq(viewer.signupId, signupId),
+        inArray(viewer.id, verifiedViewerCommitmentIds),
+        eq(viewer.status, 'confirmed'),
+      ),
+    );
+  const rows = await db
+    .select({ slotId: commitments.slotId, note: commitments.notes })
+    .from(commitments)
+    .innerJoin(signups, eq(signups.id, commitments.signupId))
+    .where(
+      and(
+        eq(commitments.signupId, signupId),
+        isNull(signups.deletedAt),
+        inArray(signups.status, ['open', 'closed']),
+        sql`${signups.settings}->'shareResponseNotes' = 'true'::jsonb`,
+        exists(confirmedViewer),
+        eq(commitments.status, 'confirmed'),
+        eq(commitments.shareNote, true),
+        sql`${commitments.notes} ~ '[^[:space:]]'`,
+      ),
+    )
+    .orderBy(asc(commitments.createdAt), asc(commitments.id))
+    .limit(500);
+  return rows.map(({ slotId, note }) => ({ slotId, note: note.trim() })).filter((r) => r.note);
+}
+
+/** The invitation's public table. Never select participant contact details. */
+export function listPublicResponses(db: Db, signupId: string) {
+  return db
+    .select({ slotId: commitments.slotId, name: participants.name, comment: commitments.notes })
+    .from(commitments)
+    .innerJoin(
+      participants,
+      and(eq(participants.id, commitments.participantId), eq(participants.signupId, signupId)),
+    )
+    .innerJoin(signups, eq(signups.id, commitments.signupId))
+    .where(
+      and(
+        eq(commitments.signupId, signupId),
+        isNull(signups.deletedAt),
+        inArray(signups.status, ['open', 'closed']),
+        sql`${signups.settings}->'showResponseTable' = 'true'::jsonb`,
+        isActiveCommitment,
+      ),
+    )
+    .orderBy(asc(commitments.createdAt), asc(commitments.id));
 }
 
 /**
@@ -692,6 +783,7 @@ export async function updateOwnCommitment(
             id: commitments.id,
             quantity: commitments.quantity,
             notes: commitments.notes,
+            shareNote: commitments.shareNote,
           });
         if (!cancelled) {
           // Nothing was mutated (the UPDATE matched no active row), so there is
@@ -715,6 +807,8 @@ export async function updateOwnCommitment(
           {
             name: data.name,
             notes: data.notes ?? cancelled.notes,
+            shareNote:
+              cancelled.shareNote && (data.notes === undefined || data.notes === cancelled.notes),
             quantity: data.quantity ?? cancelled.quantity,
           },
           (payload) => {
@@ -845,6 +939,7 @@ export async function updateOwnCommitment(
       .update(commitments)
       .set({
         ...(data.notes !== undefined ? { notes: data.notes } : {}),
+        ...(data.notes !== undefined && data.notes !== locked.notes ? { shareNote: false } : {}),
         ...(data.quantity !== undefined ? { quantity: data.quantity } : {}),
         updatedAt: new Date(),
       })

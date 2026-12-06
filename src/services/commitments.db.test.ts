@@ -32,6 +32,8 @@ import {
   getOwnCommitment,
   getOwnCommitmentsForSignup,
   howCommitmentsEnded,
+  listPublicResponses,
+  listSharedResponseNotes,
   removeCommitment,
   updateOwnCommitment,
   type CommitResult,
@@ -150,6 +152,164 @@ describe('commitToSlot (db)', () => {
     });
     if (!result.ok) throw new Error(`commitToSlot failed: ${result.error.message}`);
     expect(result.value.signupSlug).toBe(signupRow.slug);
+  });
+
+  it('requires nonblank notes for new responses but returns earlier retries', async () => {
+    const { signupId, slotId } = await makeOpenSignupWithSlot(fx, 'Required notes signup');
+    const earlier = {
+      name: 'Earlier Guest',
+      email: 'earlier@example.test',
+      idempotencyKey: 'earlier_signup_request',
+    };
+    expect(await commitToSlot(fx.db, slotId, earlier)).toMatchObject({ ok: true });
+    expect(
+      await updateSignup(fx.db, fx.actor, signupId, {
+        settings: { responseDialog: { notesRequired: true } },
+      }),
+    ).toMatchObject({ ok: true });
+    expect(await commitToSlot(fx.db, slotId, earlier)).toMatchObject({
+      ok: true,
+      value: { repeated: true },
+    });
+
+    const guest = { name: 'New Guest', email: 'new@example.test' };
+    for (const notes of [undefined, '', ' \t ']) {
+      expect(await commitToSlot(fx.db, slotId, { ...guest, notes })).toMatchObject({
+        ok: false,
+        error: { code: 'invalid_input', field: 'notes', details: { reason: 'notes_required' } },
+      });
+    }
+    expect(await commitToSlot(fx.db, slotId, { ...guest, notes: 'Potato salad' })).toMatchObject({
+      ok: true,
+      value: { commitment: { notes: 'Potato salad' } },
+    });
+  });
+});
+
+describe('shared response notes (db)', () => {
+  let fx: Fixture;
+  beforeAll(async () => {
+    fx = await setupWorkspace();
+  });
+  afterAll(async () => {
+    await teardownWorkspace(fx.db, fx.workspaceId, fx.organizerId);
+  });
+
+  it('keeps old and disabled consent private and binds opt-in to the retry key', async () => {
+    const { signupId, slotId } = await makeOpenSignupWithSlot(fx, 'Consent and retries');
+    const input = {
+      name: 'Pat',
+      email: 'consent-retry@example.test',
+      notes: 'Private',
+      idempotencyKey: 'consent-retry-key-123',
+    };
+    const first = await commitToSlot(fx.db, slotId, input);
+    if (!first.ok) throw new Error(first.error.message);
+    const retry = await commitToSlot(fx.db, slotId, { ...input, shareNote: false });
+    expect(retry.ok && retry.value.repeated).toBe(true);
+    const optedIn = await commitToSlot(fx.db, slotId, { ...input, shareNote: true });
+    expect(optedIn.ok).toBe(false);
+    await fx.db
+      .update(signups)
+      .set({ settings: { shareResponseNotes: true } })
+      .where(eq(signups.id, signupId));
+    expect(await listSharedResponseNotes(fx.db, signupId, [first.value.commitment.id])).toEqual([]);
+    await fx.db
+      .update(signups)
+      .set({ settings: { shareResponseNotes: false } })
+      .where(eq(signups.id, signupId));
+    const second = await commitToSlot(fx.db, slotId, {
+      name: 'Other',
+      email: 'consent-other@example.test',
+      notes: 'Still private',
+      shareNote: true,
+    });
+    if (!second.ok) throw new Error(second.error.message);
+    await fx.db
+      .update(signups)
+      .set({ settings: { shareResponseNotes: true } })
+      .where(eq(signups.id, signupId));
+    expect(await listSharedResponseNotes(fx.db, signupId, [second.value.commitment.id])).toEqual(
+      [],
+    );
+  });
+
+  it('requires current consent, a confirmed verified viewer, and a live enabled signup', async () => {
+    const { signupId, slotId } = await makeOpenSignupWithSlot(fx, 'Shared notes');
+    await fx.db
+      .update(signups)
+      .set({ settings: { shareResponseNotes: true } })
+      .where(eq(signups.id, signupId));
+    const first = await commitToSlot(fx.db, slotId, {
+      name: 'First',
+      email: 'shared-first@example.test',
+      notes: '  Hello  ',
+      shareNote: true,
+      idempotencyKey: 'shared-note-key-123',
+    });
+    if (!first.ok) throw new Error(first.error.message);
+    const viewer = first.value.commitment.id;
+    const verified = await getOwnCommitmentsForSignup(fx.db, signupId, [
+      { commitmentId: viewer, token: first.value.editToken },
+    ]);
+    expect(
+      await listSharedResponseNotes(
+        fx.db,
+        signupId,
+        verified.map((c) => c.id),
+      ),
+    ).toEqual([{ slotId, note: 'Hello' }]);
+    expect(await listSharedResponseNotes(fx.db, signupId, ['com_missing'])).toEqual([]);
+    const changed = await updateOwnCommitment(fx.db, viewer, first.value.editToken, {
+      notes: 'Changed',
+    });
+    expect(changed.ok).toBe(true);
+    expect(await listSharedResponseNotes(fx.db, signupId, [viewer])).toEqual([]);
+    await fx.db
+      .update(commitments)
+      .set({ shareNote: true, status: 'waitlist' })
+      .where(eq(commitments.id, viewer));
+    expect(await listSharedResponseNotes(fx.db, signupId, [viewer])).toEqual([]);
+    await fx.db.update(commitments).set({ status: 'confirmed' }).where(eq(commitments.id, viewer));
+    await fx.db
+      .update(signups)
+      .set({ settings: { shareResponseNotes: false } })
+      .where(eq(signups.id, signupId));
+    expect(await listSharedResponseNotes(fx.db, signupId, [viewer])).toEqual([]);
+    await fx.db
+      .update(signups)
+      .set({ settings: { shareResponseNotes: true }, status: 'archived' })
+      .where(eq(signups.id, signupId));
+    expect(await listSharedResponseNotes(fx.db, signupId, [viewer])).toEqual([]);
+  });
+
+  it('lists only current responses for an opted-in invitation, without contact details', async () => {
+    const { signupId, slotId } = await makeOpenSignupWithSlot(fx, 'Public table');
+    const first = await commitToSlot(fx.db, slotId, {
+      name: 'Pat',
+      email: 'table-first@example.test',
+      notes: 'Soup',
+    });
+    const second = await commitToSlot(fx.db, slotId, {
+      name: 'Sam',
+      email: 'table-second@example.test',
+    });
+    if (!first.ok || !second.ok) throw new Error('Could not sign up');
+    expect(await listPublicResponses(fx.db, signupId)).toEqual([]);
+    await fx.db
+      .update(signups)
+      .set({ settings: { showResponseTable: true } })
+      .where(eq(signups.id, signupId));
+    expect(await listPublicResponses(fx.db, signupId)).toEqual([
+      { slotId, name: 'Pat', comment: 'Soup' },
+      { slotId, name: 'Sam', comment: '' },
+    ]);
+    expect((await removeCommitment(fx.db, fx.actor, first.value.commitment.id, signupId)).ok).toBe(
+      true,
+    );
+    expect(await listPublicResponses(fx.db, signupId)).toEqual([
+      { slotId, name: 'Sam', comment: '' },
+    ]);
   });
 });
 
@@ -2015,6 +2175,7 @@ describe("getOwnCommitment and its signup's language (db)", () => {
         'participantEmail',
         'signupSlug',
         'signupLocale',
+        'showResponseTable',
       ].sort(),
     );
     expect(JSON.stringify(own.value)).not.toMatch(

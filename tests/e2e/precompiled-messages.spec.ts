@@ -76,13 +76,9 @@ test.describe('a participant message with arguments', () => {
       await expect(row(slots.many).locator('.sr-only').filter({ hasText: leftOf })).toHaveText(
         leftOf,
       );
-      // One and two people on slots with no limit: the plural's two branches.
-      await expect(row(slots.unlimitedOne).locator('.sr-only')).toHaveText(
-        slot('signedUp', { count: 1 }),
-      );
-      await expect(row(slots.unlimitedTwo).locator('.sr-only')).toHaveText(
-        slot('signedUp', { count: 2 }),
-      );
+      for (const label of [slots.unlimitedOne, slots.unlimitedTwo]) {
+        await expect(row(label).locator('.tabular-nums')).toHaveCount(0);
+      }
       // The date field's label goes into "(no {label})" lowercased.
       await expect(page.getByRole('heading', { name: noDateHeading })).toBeVisible();
     });

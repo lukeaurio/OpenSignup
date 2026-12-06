@@ -69,6 +69,8 @@ interface CommitDialogProps {
    */
   sendsReminder: boolean;
   responseDialog?: ResponseDialog;
+  shareResponseNotes?: boolean;
+  showResponseTable?: boolean;
 }
 
 /** What the sheet says went wrong, and whether to offer other slots. */
@@ -132,6 +134,8 @@ export default function CommitDialog({
   requireEmail,
   sendsReminder,
   responseDialog = {},
+  shareResponseNotes = false,
+  showResponseTable = false,
 }: CommitDialogProps) {
   const router = useRouter();
   // Its text, from the messages the page gives ClientMessages in the signup's
@@ -157,6 +161,8 @@ export default function CommitDialog({
   // The server then refuses a blank one, and the box says so from then on.
   const [emailNowRequired, setEmailNowRequired] = useState(false);
   const emailRequired = requireEmail || emailNowRequired;
+  const [notesNowRequired, setNotesNowRequired] = useState(false);
+  const notesRequired = responseDialog.notesRequired || notesNowRequired;
   const [shareCopied, setShareCopied] = useState(false);
   // What happened to the last Copy link, said in a live region.
   const [copyResult, setCopyResult] = useState<'copied' | 'failed' | null>(null);
@@ -221,7 +227,7 @@ export default function CommitDialog({
   // The signup's language, which picks the domains a typo is checked against.
   const locale = useLocale();
   const emailHint = useMemo(() => suggestEmail(emailValue, locale), [emailValue, locale]);
-  const askQuantity = spotsLeft === null || spotsLeft > 1;
+  const askQuantity = spotsLeft !== null && spotsLeft > 1;
   // The row's own count ("2 left") is behind the sheet, and hidden from
   // assistive tech while it is open, so the header says how many are left.
   // Only on a slot with more than one spot, as the row only counts those:
@@ -245,17 +251,23 @@ export default function CommitDialog({
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setSubmitting(true);
-    setError(null);
     const data = new FormData(e.currentTarget);
     const name = String(data.get('name') ?? '').trim();
     const email = String(data.get('email') ?? '').trim();
+    const notes = String(data.get('notes') ?? '');
+    if (notesRequired && !notes.trim()) {
+      setError({ message: tErrors('notesRequired') });
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
     const body = {
       name,
       // Left out when blank, which only a signup with the email optional takes.
       email: email || undefined,
-      notes: String(data.get('notes') ?? '') || undefined,
-      // No Spots field when only one place is open (see `spotsLeft`), so 1.
+      notes: notes || undefined,
+      ...(shareResponseNotes && data.get('shareNote') === 'on' ? { shareNote: true } : {}),
+      // Unlimited slots and slots down to one spot take one per form submission.
       quantity: Number(data.get('quantity') ?? 1),
     };
     const sent = JSON.stringify(body);
@@ -289,8 +301,9 @@ export default function CommitDialog({
               }
             : { message: t('unreadable.message'), suggestion: t('unreadable.suggestion') },
         );
-        // The organizer made the email required after this page rendered.
+        // The organizer made a field required after this page rendered.
         if (failure?.details?.reason === 'email_required') setEmailNowRequired(true);
+        if (failure?.details?.reason === 'notes_required') setNotesNowRequired(true);
         const remaining = failure?.details?.remaining;
         if (failure?.code === 'capacity_full' && typeof remaining === 'number') {
           const reportedCapacity = failure.details?.capacity;
@@ -595,11 +608,15 @@ export default function CommitDialog({
                 </p>
               )}
             </div>
+            {showResponseTable ? (
+              <p className="text-sm text-ink-muted">{tFields('publicResponseNotice')}</p>
+            ) : null}
             <NotesAndSpots
               notes={{
                 label: responseDialog.notesLabel
-                  ? `${responseDialog.notesLabel} (${tFields('optional')})`
-                  : tFields('notes'),
+                  ? `${responseDialog.notesLabel} (${tFields(notesRequired ? 'required' : 'optional')})`
+                  : tFields(notesRequired ? 'notesRequired' : 'notes'),
+                required: notesRequired,
                 placeholder: responseDialog.notesPlaceholder || t('notesPlaceholder'),
               }}
               spots={
@@ -617,6 +634,21 @@ export default function CommitDialog({
                   : undefined
               }
             />
+            {shareResponseNotes ? (
+              <div>
+                <label className="flex items-start gap-2 text-sm font-medium">
+                  <input
+                    type="checkbox"
+                    name="shareNote"
+                    aria-describedby={emailHelpId + '-share'}
+                  />
+                  {t('shareNote')}
+                </label>
+                <p id={emailHelpId + '-share'} className="mt-1 text-xs text-ink-muted">
+                  {t('shareNoteHelp')}
+                </p>
+              </div>
+            ) : null}
             {error ? (
               <FormError ref={errorRef}>
                 <p className="font-medium">{error.message}</p>

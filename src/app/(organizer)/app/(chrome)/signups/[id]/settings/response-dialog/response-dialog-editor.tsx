@@ -13,12 +13,15 @@ export interface ResponseDialogEditorText {
   notesLabelHelp: string;
   notesPlaceholder: string;
   notesPlaceholderHelp: string;
+  notesRequired: string;
   preview: string;
   previewName: string;
   previewEmail: string;
   defaultNotesLabel: string;
+  requiredNotesLabel: string;
   defaultNotesPlaceholder: string;
   optional: string;
+  required: string;
   save: string;
   saving: string;
   saved: string;
@@ -36,8 +39,8 @@ interface Props {
 function cleaned(value: ResponseDialog): ResponseDialog {
   return Object.fromEntries(
     Object.entries(value)
-      .map(([key, item]) => [key, item?.trim()])
-      .filter((entry): entry is [string, string] => Boolean(entry[1])),
+      .map(([key, item]) => [key, typeof item === 'string' ? item.trim() : item])
+      .filter(([, item]) => item),
   );
 }
 
@@ -48,7 +51,7 @@ export function ResponseDialogEditor({ initial, save, text, previewLang }: Props
   const [notice, setNotice] = useState<'saved' | string | null>(null);
   const id = useId();
 
-  function update(field: keyof ResponseDialog, value: string) {
+  function update<K extends keyof ResponseDialog>(field: K, value: ResponseDialog[K]) {
     setDialog((current) => ({ ...current, [field]: value }));
     setNotice(null);
   }
@@ -73,9 +76,11 @@ export function ResponseDialogEditor({ initial, save, text, previewLang }: Props
     }
   }
 
-  const notesLabel = dialog.notesLabel?.trim()
-    ? `${dialog.notesLabel.trim()} (${text.optional})`
-    : text.defaultNotesLabel;
+  const customLabel = dialog.notesLabel?.trim();
+  const defaultLabel = dialog.notesRequired ? text.requiredNotesLabel : text.defaultNotesLabel;
+  const notesLabel = customLabel
+    ? `${customLabel} (${dialog.notesRequired ? text.required : text.optional})`
+    : defaultLabel;
   const notesPlaceholder = dialog.notesPlaceholder?.trim() || text.defaultNotesPlaceholder;
 
   return (
@@ -135,6 +140,14 @@ export function ResponseDialogEditor({ initial, save, text, previewLang }: Props
               {text.notesPlaceholderHelp}
             </p>
           </div>
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <input
+              type="checkbox"
+              checked={dialog.notesRequired ?? false}
+              onChange={(event) => update('notesRequired', event.target.checked)}
+            />
+            {text.notesRequired}
+          </label>
         </fieldset>
 
         <div className="flex flex-wrap items-center gap-3">

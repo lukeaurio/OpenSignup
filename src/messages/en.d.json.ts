@@ -35,6 +35,13 @@ declare const messages: {
       },
       "signedUp": "<b>You're signed up</b> for <slot>{count, plural, =1 {{name}} other {{count, number, ::group-off} slots}}</slot>.",
       "editOrCancel": "Edit or cancel",
+      "sharedNotes": "Shared notes",
+      "publicResponses": {
+        "title": "Current responses",
+        "name": "Name",
+        "comments": "Comments",
+        "empty": "No responses yet."
+      },
       "manage": "Manage",
       "untitledSlot": "Untitled slot",
       "edit": "Edit",
@@ -45,8 +52,7 @@ declare const messages: {
     "slot": {
       "noValue": "(no {label})",
       "left": "{left, number, ::group-off} left",
-      "leftOf": "{left, number, ::group-off} of {capacity, number, ::group-off} spots left",
-      "signedUp": "{count, number, ::group-off} signed up"
+      "leftOf": "{left, number, ::group-off} of {capacity, number, ::group-off} spots left"
     },
     "fields": {
       "name": "Your name",
@@ -54,6 +60,9 @@ declare const messages: {
       "emailOptional": "Email (optional)",
       "notes": "Notes (optional)",
       "optional": "optional",
+      "notesRequired": "Notes (required)",
+      "required": "required",
+      "publicResponseNotice": "Anyone with the signup link can see your name and comment. Leave out anything private.",
       "spots": "Spots"
     },
     "defaults": {
@@ -72,6 +81,8 @@ declare const messages: {
       "didYouMean": "Did you mean <suggestion>{email}</suggestion>?",
       "emailHelp": "We'll email you your link to change or cancel{reminder, select, yes {, and a reminder before your slot} other {}}. Without an email, save the link we show you after you sign up.",
       "notesPlaceholder": "Allergies, preferences, etc.",
+      "shareNote": "Share my note with other participants",
+      "shareNoteHelp": "People with a confirmed spot can read your note. Leave out anything private.",
       "seeAlternatives": "See alternatives",
       "unreachable": {
         "message": "Couldn't reach the server.",
@@ -129,6 +140,7 @@ declare const messages: {
         "check": "Check it and try again."
       },
       "notes": "Shorten your notes to {max, number, ::group-off} characters or fewer.",
+      "notesRequired": "Fill in the notes field before signing up.",
       "quantity": "Enter a whole number of spots, from 1 to {max, number, ::group-off}.",
       "input": "Check what you entered and try again.",
       "rateLimit": {
@@ -384,6 +396,14 @@ declare const messages: {
         "design": "Theme designer",
         "help": "Applies to this signup's shared page, slot groups and participant pages."
       },
+      "shareResponseNotes": {
+        "label": "Share response notes",
+        "help": "People who have signed up can read notes others choose to share. The list does not show who wrote each note. Private notes stay private."
+      },
+      "showResponseTable": {
+        "label": "Show response table on the invitation",
+        "help": "Anyone with the link can see names and comments from all current responses, including ones already submitted. Only turn this on if those participants agreed to share. Email addresses are not shown."
+      },
       "responseDialog": {
         "title": "Response dialog",
         "help": "Ask for a dish name, a guest's name or another short note when someone signs up.",
@@ -410,7 +430,7 @@ declare const messages: {
     },
     "responseDialog": {
       "title": "Customize response dialog",
-      "description": "Change the instructions and optional note people see when they sign up. Name, email and spots stay the same. Answers still appear as Notes in Responses.",
+      "description": "Change the instructions and note field people see when they sign up. Name, email and spots stay the same. Answers still appear as Notes in Responses.",
       "instructions": {
         "label": "Instructions",
         "help": "For example: Tell us which dish you are bringing. Leave blank for no instructions."
@@ -423,6 +443,7 @@ declare const messages: {
         "label": "Example answer",
         "help": "Shown inside the empty box, never submitted as an answer. Leave blank to use the default example."
       },
+      "notesRequired": "Require notes",
       "preview": "Live preview",
       "save": "Save",
       "saving": "Saving…",

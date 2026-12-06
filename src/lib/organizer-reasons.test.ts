@@ -38,6 +38,7 @@ const PARTICIPANT_REASONS = [
   'name_required',
   'name_too_long',
   'notes_too_long',
+  'notes_required',
   'quantity_too_small',
   'quantity_too_large',
   'quantity_not_whole',

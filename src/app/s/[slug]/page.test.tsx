@@ -2,7 +2,7 @@
 
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { OTHER_LANGUAGE, OTHER_LOCALE, TEST_LOCALES } from '@/i18n/testing/locales';
 import { ship, shipOnlyEnglish } from '@/i18n/testing/ship';
 import { serviceError } from '@/lib/errors';
@@ -21,6 +21,11 @@ const request = vi.hoisted(() => ({
   actor: { kind: 'anonymous' } as Record<string, unknown>,
   /** The language stored on the signed-in organizer's account. */
   organizerLocale: null as string | null,
+  cookie: undefined as string | undefined,
+  found: [] as { id: string; slotId: string }[],
+  sharedNotes: [] as { slotId: string; note: string }[],
+  listNotes: vi.fn(),
+  listResponses: vi.fn(),
 }));
 // English from the catalog; any other language answers each key with where
 // it was asked for ("participant.signupPage.title in sv"), so a test sees which
@@ -52,12 +57,14 @@ vi.mock('@/services/signups.cached', () => ({
     if (row.status === 'draft' || row.status === 'archived') {
       return err(serviceError('not_found', 'not shown', { received: row.status }));
     }
-    return ok({ ...row, fields: FIELDS, slots: SLOTS, committedBySlot: {} });
+    return ok({ fields: FIELDS, slots: SLOTS, committedBySlot: {}, ...row });
   },
 }));
 
 // No returning-participant cookie, no sign-ups.
-vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }) }));
+vi.mock('next/headers', () => ({
+  cookies: async () => ({ get: () => (request.cookie ? { value: request.cookie } : undefined) }),
+}));
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND');
@@ -74,7 +81,16 @@ vi.mock('@/auth/session', () => ({
   toActor: () => request.actor,
 }));
 vi.mock('@/db/client', () => ({ getDb: () => ({}) }));
-vi.mock('@/services/commitments', () => ({ getOwnCommitmentsForSignup: async () => [] }));
+vi.mock('@/lib/links', () => ({ commitmentEditUrl: () => '/edit' }));
+vi.mock('@/services/commitments', () => ({
+  getOwnCommitmentsForSignup: async (_db: unknown, _id: string, candidates: unknown[]) =>
+    candidates.length ? request.found : [],
+  listSharedResponseNotes: (...args: unknown[]) => {
+    request.listNotes(...args);
+    return request.sharedNotes;
+  },
+  listPublicResponses: request.listResponses,
+}));
 vi.mock('@/services/signups', () => ({ findDraftForOrganizer: vi.fn() }));
 vi.mock('@/lib/view-tracker', () => ({
   recordPublicView: vi.fn(),
@@ -127,7 +143,143 @@ afterEach(() => {
   request.instanceDefault = undefined;
   request.actor = { kind: 'anonymous' };
   request.organizerLocale = null;
+  request.cookie = undefined;
+  request.found = [];
+  request.sharedNotes = [];
+  request.listNotes.mockReset();
+  request.listResponses.mockReset();
   vi.mocked(findDraftForOrganizer).mockReset();
+});
+
+describe('shared response notes', () => {
+  it('requires a verified returning commitment, even for the organizer', async () => {
+    signInItsOrganizer();
+    request.cookie = 'com_1.bad.sig_1';
+    storeSignup({ settings: { shareResponseNotes: true } });
+    await renderPage();
+    expect(request.listNotes).not.toHaveBeenCalled();
+  });
+
+  it('does not query notes when the setting is off', async () => {
+    request.cookie = 'com_1.token.sig_1';
+    request.found = [{ id: 'com_1', slotId: 'slot_1' }];
+    storeSignup({});
+    await renderPage();
+    expect(request.listNotes).not.toHaveBeenCalled();
+  });
+
+  it('loads notes with verified IDs and renders only literal nonempty text in its slot', async () => {
+    request.cookie = 'com_1.token.sig_1,com_2.token.sig_other';
+    request.found = [{ id: 'com_1', slotId: 'slot_1' }];
+    request.sharedNotes = [
+      { slotId: 'slot_1', note: '<b>Soup</b>' },
+      { slotId: 'slot_1', note: '   ' },
+      { slotId: 'other', note: 'not this slot' },
+    ];
+    storeSignup({ settings: { shareResponseNotes: true } });
+    await renderPage();
+    expect(request.listNotes).toHaveBeenCalledWith({}, 'sig_1', ['com_1']);
+    expect(screen.getByText('<b>Soup</b>').tagName).toBe('LI');
+    expect(document.querySelector('li b')).toBeNull();
+    expect(screen.queryByText('not this slot')).not.toBeInTheDocument();
+  });
+});
+
+describe('invitation response table', () => {
+  it('shows names and literal comments only under their own category before signing up', async () => {
+    storeSignup({
+      settings: { showResponseTable: true },
+      fields: [{ id: 'fld_1', ref: 'what', label: 'What', fieldType: 'text', sortOrder: 0 }],
+      slots: ['Appetizers', 'Veggie', 'Dessert'].map((what, i) => ({
+        ...SLOTS[0],
+        id: `slot_${i + 1}`,
+        ref: `slot_${i + 1}`,
+        values: { what },
+      })),
+    });
+    request.listResponses.mockResolvedValue([
+      { slotId: 'slot_2', name: 'Pat Example', comment: '<b>Soup</b>' },
+      { slotId: 'slot_1', name: 'Sam Example', comment: '' },
+    ]);
+    await renderPage();
+    expect(request.listResponses).toHaveBeenCalledWith({}, 'sig_1');
+    const button = screen.getByRole('button', { name: 'Sign up for Veggie' });
+    const table = within(button.closest('li')!).getByRole('table', {
+      name: 'Current responses: Veggie',
+    });
+    expect(button.compareDocumentPosition(table)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent),
+    ).toEqual(['Name', 'Comments']);
+    expect(
+      within(table)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toEqual(['Pat Example', '<b>Soup</b>']);
+    expect(table.querySelector('b')).toBeNull();
+    const appetizers = screen.getByRole('table', { name: 'Current responses: Appetizers' });
+    const appetizerButton = screen.getByRole('button', { name: 'Sign up for Appetizers' });
+    expect(appetizerButton.closest('li')).toContainElement(appetizers);
+    expect(within(appetizers).getByRole('cell', { name: 'Sam Example' })).toBeVisible();
+    expect(within(appetizers).getByRole('cell', { name: '—' })).toBeVisible();
+    const dessert = screen.getByRole('button', { name: 'Sign up for Dessert' });
+    expect(within(dessert.closest('li')!).queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [' Name of dish / Allergens ', 'Name of dish / Allergens'],
+    ['   ', 'Comments'],
+  ])(
+    'uses the saved response label %j as the column heading when nonblank',
+    async (label, heading) => {
+      storeSignup({
+        settings: {
+          showResponseTable: true,
+          responseDialog: { notesLabel: label, notesRequired: true },
+        },
+      });
+      request.listResponses.mockResolvedValue([
+        { slotId: 'slot_1', name: 'Pat Example', comment: 'Soup' },
+      ]);
+      await renderPage();
+      const table = screen.getByRole('table', { name: /^Current responses:/ });
+      expect(within(table).getByRole('columnheader', { name: heading })).toBeVisible();
+    },
+  );
+
+  it('shows an empty state without adding tables under empty categories', async () => {
+    storeSignup({ settings: { showResponseTable: true } });
+    request.listResponses.mockResolvedValue([]);
+    await renderPage();
+    expect(screen.getByText('No responses yet.')).toBeVisible();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('shows the same table to returning participants instead of the member-only notes', async () => {
+    storeSignup({ settings: { showResponseTable: true, shareResponseNotes: true } });
+    request.cookie = 'com_1.token.sig_1';
+    request.found = [{ id: 'com_1', slotId: 'slot_1' }];
+    request.listResponses.mockResolvedValue([
+      { slotId: 'slot_1', name: 'Pat Example', comment: 'Soup' },
+    ]);
+    await renderPage();
+    const table = screen.getByRole('table', { name: /^Current responses:/ });
+    expect(within(table).getByRole('cell', { name: 'Pat Example' })).toBeVisible();
+    expect(within(table).getByRole('cell', { name: 'Soup' })).toBeVisible();
+    expect(request.listNotes).not.toHaveBeenCalled();
+  });
+
+  it.each([{}, { showResponseTable: false }, { shareResponseNotes: true }])(
+    'does not load the table without explicit opt-in (%j)',
+    async (settings) => {
+      storeSignup({ settings });
+      await renderPage();
+      expect(request.listResponses).not.toHaveBeenCalled();
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    },
+  );
 });
 
 describe('the public signup page, in its signup’s language', () => {

@@ -684,6 +684,7 @@ describe('update_signup', () => {
           instructions: { type: 'string', maxLength: 500 },
           notesLabel: { type: 'string', maxLength: 80 },
           notesPlaceholder: { type: 'string', maxLength: 200 },
+          notesRequired: { type: 'boolean' },
         },
         additionalProperties: false,
       }),
@@ -693,6 +694,7 @@ describe('update_signup', () => {
 
   it.each([
     { instructions: 'Choose a slot.', notesLabel: 'Notes', notesPlaceholder: 'Optional' },
+    { notesRequired: true },
     {},
     null,
   ])('passes response dialog %j to the service unchanged', async (responseDialog) => {
@@ -713,6 +715,7 @@ describe('update_signup', () => {
     { notesLabel: 'x'.repeat(81) },
     { notesPlaceholder: 'x'.repeat(201) },
     { instructions: 7 },
+    { notesRequired: 'true' },
     { unknown: 'value' },
     'instructions',
     7,

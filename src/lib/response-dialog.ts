@@ -8,4 +8,5 @@ export interface ResponseDialog {
   instructions?: string;
   notesLabel?: string;
   notesPlaceholder?: string;
+  notesRequired?: boolean;
 }

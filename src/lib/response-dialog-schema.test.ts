@@ -15,6 +15,8 @@ describe('ResponseDialogSchema', () => {
       notesPlaceholder: 'Optional',
     });
     expect(ResponseDialogSchema.parse({})).toEqual({});
+    expect(ResponseDialogSchema.parse({ notesRequired: true })).toEqual({ notesRequired: true });
+    expect(ResponseDialogSchema.parse({ notesRequired: false })).toEqual({ notesRequired: false });
   });
 
   it.each([
@@ -22,6 +24,7 @@ describe('ResponseDialogSchema', () => {
     { notesLabel: 'x'.repeat(81) },
     { notesPlaceholder: 'x'.repeat(201) },
     { instructions: 7 },
+    { notesRequired: 'true' },
     { extra: 'no' },
     null,
     'instructions',

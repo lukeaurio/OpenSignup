@@ -6,6 +6,7 @@ export const ResponseDialogSchema = z
     instructions: z.string().max(RESPONSE_DIALOG_LIMITS.instructions).trim().optional(),
     notesLabel: z.string().max(RESPONSE_DIALOG_LIMITS.notesLabel).trim().optional(),
     notesPlaceholder: z.string().max(RESPONSE_DIALOG_LIMITS.notesPlaceholder).trim().optional(),
+    notesRequired: z.boolean().optional(),
   })
   .strict();
 

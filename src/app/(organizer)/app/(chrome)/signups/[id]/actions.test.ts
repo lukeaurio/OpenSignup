@@ -99,4 +99,39 @@ describe('Settings Save: sparse theme patch', () => {
     ).rejects.toThrow(`redirect to ${settingsPath}?error=forbidden`);
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
+
+  it.each([
+    [{ shareResponseNotesShown: 'false', shareResponseNotes: 'on' }, true],
+    [{ shareResponseNotesShown: 'true' }, false],
+  ] as const)('sends changed sharing choice %j', async (values, expected) => {
+    await expect(saveSignupSettingsAction('sig_1', formWith(values))).rejects.toThrow(
+      `redirect to ${settingsPath}?saved=1`,
+    );
+    expect(mocks.updateSignup).toHaveBeenCalledWith(mocks.db, mocks.actor, 'sig_1', {
+      settings: { requireEmail: false, shareResponseNotes: expected },
+    });
+  });
+
+  it.each([
+    {},
+    { shareResponseNotesShown: 'false' },
+    { shareResponseNotesShown: 'true', shareResponseNotes: 'on' },
+  ])('omits unchanged or unshown sharing choice %j', async (values) => {
+    await expect(saveSignupSettingsAction('sig_1', formWith(values))).rejects.toThrow(
+      `redirect to ${settingsPath}?saved=1`,
+    );
+    expect(mocks.updateSignup).toHaveBeenCalledWith(mocks.db, mocks.actor, 'sig_1', {
+      settings: { requireEmail: false },
+    });
+  });
+
+  it('saves the invitation table independently of participant-only note sharing', async () => {
+    const form = formWith({ showResponseTableShown: 'false', showResponseTable: 'on' });
+    await expect(saveSignupSettingsAction('sig_1', form)).rejects.toThrow(
+      `redirect to ${settingsPath}?saved=1`,
+    );
+    expect(mocks.updateSignup).toHaveBeenCalledWith(mocks.db, mocks.actor, 'sig_1', {
+      settings: { requireEmail: false, showResponseTable: true },
+    });
+  });
 });

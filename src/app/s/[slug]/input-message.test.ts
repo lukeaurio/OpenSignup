@@ -54,6 +54,11 @@ const REASONS: readonly (readonly [ErrorReason, Copy, Copy])[] = [
     { message: `Shorten your notes to ${NOTES_MAX_LENGTH} characters or fewer.` },
     { message: `Korta kommentaren till högst ${NOTES_MAX_LENGTH} tecken.` },
   ],
+  [
+    'notes_required',
+    { message: 'Fill in the notes field before signing up.' },
+    { message: 'Fyll i kommentarsfältet innan du anmäler dig.' },
+  ],
   ...(['quantity_too_small', 'quantity_too_large', 'quantity_not_whole'] as const).map(
     (reason) =>
       [

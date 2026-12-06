@@ -75,6 +75,7 @@ describe('<CommitDialog /> sheet', () => {
     slotAt = null,
     sendsReminder = false,
     responseDialog,
+    shareResponseNotes = false,
     wrapper = englishMessages(COMMIT_DIALOG_NAMESPACES),
     trigger = /^Sign up for /,
   }: {
@@ -86,6 +87,7 @@ describe('<CommitDialog /> sheet', () => {
     slotAt?: string | null;
     sendsReminder?: boolean;
     responseDialog?: ResponseDialog;
+    shareResponseNotes?: boolean;
     /** What gives the sheet its messages: the page's, in English, unless a test says. */
     wrapper?: (props: { children: ReactNode }) => ReactNode;
     /** The Sign up button's name in those messages. */
@@ -107,6 +109,7 @@ describe('<CommitDialog /> sheet', () => {
         requireEmail={requireEmail}
         sendsReminder={sendsReminder}
         responseDialog={responseDialog}
+        shareResponseNotes={shareResponseNotes}
       />,
       { wrapper },
     );
@@ -118,8 +121,42 @@ describe('<CommitDialog /> sheet', () => {
   // loaded machine.
   const settle = { timeout: 5000 };
 
+  it('only sends explicit sharing consent, and resets it when the sheet closes', async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => ({
+      ok: false,
+      json: async () => ({}),
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    openSheet({ shareResponseNotes: true });
+    const checkbox = await screen.findByRole('checkbox', {}, settle);
+    expect(checkbox).not.toBeChecked();
+    fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Sam' } });
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'sam@example.test' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(String(fetchMock.mock.calls[0]![1]!.body))).not.toHaveProperty('shareNote');
+    fireEvent.click(checkbox);
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(JSON.parse(String(fetchMock.mock.calls[1]![1]!.body))).toHaveProperty('shareNote', true);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Sign up for / }));
+    expect(await screen.findByRole('checkbox', {}, settle)).not.toBeChecked();
+    delete (Element.prototype as Partial<Element>).scrollIntoView;
+    vi.unstubAllGlobals();
+  });
+
+  it('does not offer sharing when disabled', async () => {
+    openSheet();
+    await screen.findByLabelText('Your name', {}, settle);
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
   it('shows organizer instructions and a custom optional prompt as literal text', async () => {
     openSheet({
+      capacity: 3,
+      spotsLeft: 3,
       responseDialog: {
         instructions: 'Tell us what you will cook.\nNo nuts, please.',
         notesLabel: 'Dish name <b>not HTML</b>',
@@ -134,6 +171,48 @@ describe('<CommitDialog /> sheet', () => {
     expect(screen.getByLabelText('Your name')).toBeRequired();
     expect(screen.getByLabelText('Email')).toBeRequired();
     expect(screen.getByLabelText('Spots')).toHaveValue(1);
+  });
+
+  it('requires a typed, nonblank note rather than submitting the example', async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        data: { commitment: { id: 'com_1' }, editUrl: 'https://example.test/s/example/c/com_1' },
+      }),
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      openSheet({
+        responseDialog: {
+          notesLabel: 'Dish name',
+          notesPlaceholder: 'Vegetable lasagna',
+          notesRequired: true,
+        },
+      });
+      const notes = await screen.findByLabelText('Dish name (required)', {}, settle);
+      expect(notes).toBeRequired();
+      expect(notes).toHaveAttribute('placeholder', 'Vegetable lasagna');
+      expect(notes).toHaveValue('');
+      fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Sam Example' } });
+      fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'sam@example.test' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+      expect(fetchMock).not.toHaveBeenCalled();
+      fireEvent.change(notes, { target: { value: '   ' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Fill in the notes field before signing up.',
+      );
+      expect(fetchMock).not.toHaveBeenCalled();
+      fireEvent.change(notes, { target: { value: 'Potato salad' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+      await screen.findByRole('heading', { name: "You're in." }, settle);
+      const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+      expect(JSON.parse(String(init.body))).toHaveProperty('notes', 'Potato salad');
+    } finally {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+      vi.unstubAllGlobals();
+    }
   });
 
   it.each(['', 'Vegetable lasagna'])(
@@ -351,20 +430,14 @@ describe('<CommitDialog /> sheet', () => {
 
     openSheet({ spotsLeft: 3 });
     expect(await screen.findByLabelText('Spots', {}, settle)).toHaveValue(1);
-    cleanup();
-
-    openSheet({ spotsLeft: null });
-    expect(await screen.findByLabelText('Spots', {}, settle)).toHaveValue(1);
   });
 
-  it('caps the spots at what is left, and at the shared maximum on an unlimited slot', async () => {
+  it('caps the spots at what is left or at the shared maximum, whichever is lower', async () => {
     openSheet({ spotsLeft: 3, capacity: 5 });
     expect(await screen.findByLabelText('Spots', {}, settle)).toHaveAttribute('max', '3');
     cleanup();
 
-    // An unlimited slot has no spots left to cap at, so the shared QUANTITY_MAX
-    // is the cap — the server enforces the same number (commitments.ts).
-    openSheet({ spotsLeft: null, capacity: null });
+    openSheet({ spotsLeft: QUANTITY_MAX + 1, capacity: QUANTITY_MAX + 2 });
     expect(await screen.findByLabelText('Spots', {}, settle)).toHaveAttribute(
       'max',
       String(QUANTITY_MAX),
@@ -394,12 +467,12 @@ describe('<CommitDialog /> sheet', () => {
     expect(screen.getByRole('dialog')).toHaveAccessibleDescription('1 of 3 spots left');
   });
 
-  it('says nothing about spots left on an unlimited slot', async () => {
+  it('hides the quantity field and spots-left description on an unlimited slot', async () => {
     openSheet({ spotsLeft: null, capacity: null });
-    const spots = await screen.findByLabelText('Spots', {}, settle);
+    await screen.findByLabelText('Your name', {}, settle);
+    expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
     expect(screen.queryByText(/spots left/)).not.toBeInTheDocument();
     expect(screen.getByRole('dialog')).not.toHaveAccessibleDescription();
-    expect(spots).not.toHaveAccessibleDescription();
   });
 
   it('does not send an ask for more spots than are left', async () => {
@@ -646,27 +719,32 @@ describe('<CommitDialog /> sheet', () => {
     );
   });
 
-  it('commits one place when it does not ask', async () => {
-    const fetchMock = vi.fn(async () => ({
-      ok: true,
-      json: async () => ({
-        data: { commitment: { id: 'com_1' }, editUrl: 'https://example.test/s/example/c/com_1' },
-      }),
-    }));
-    vi.stubGlobal('fetch', fetchMock);
+  it.each([1, null])(
+    'commits one place without a quantity choice (%s spots left)',
+    async (spotsLeft) => {
+      const fetchMock = vi.fn(async () => ({
+        ok: true,
+        json: async () => ({
+          data: { commitment: { id: 'com_1' }, editUrl: 'https://example.test/s/example/c/com_1' },
+        }),
+      }));
+      vi.stubGlobal('fetch', fetchMock);
 
-    openSheet({ spotsLeft: 1 });
-    await screen.findByLabelText('Your name', {}, settle);
-    fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Jordan Fields' } });
-    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'jordan@example.test' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+      openSheet({ spotsLeft });
+      await screen.findByLabelText('Your name', {}, settle);
+      fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Jordan Fields' } });
+      fireEvent.change(screen.getByLabelText('Email'), {
+        target: { value: 'jordan@example.test' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 
-    await screen.findByRole('heading', { name: "You're in." }, settle);
-    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(JSON.parse(String(init.body))).toMatchObject({ quantity: 1 });
+      await screen.findByRole('heading', { name: "You're in." }, settle);
+      const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+      expect(JSON.parse(String(init.body))).toMatchObject({ quantity: 1 });
 
-    vi.unstubAllGlobals();
-  });
+      vi.unstubAllGlobals();
+    },
+  );
 
   it('requires the email unless the signup makes it optional', async () => {
     openSheet();

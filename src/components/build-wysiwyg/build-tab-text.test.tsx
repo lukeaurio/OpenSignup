@@ -54,6 +54,7 @@ const FIELDS = [
 ];
 
 const SETTINGS: SignupSettings = {
+  shareResponseNotes: false,
   requireEmail: true,
   allowNotes: true,
   showWhoSignedUp: true,

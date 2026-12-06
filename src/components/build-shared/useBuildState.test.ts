@@ -456,6 +456,7 @@ const makeApiField = (overrides: Partial<SlotFieldDefinition> = {}): SlotFieldDe
 });
 
 const defaultSettings: SignupSettings = {
+  shareResponseNotes: false,
   requireEmail: true,
   allowNotes: true,
   showWhoSignedUp: true,

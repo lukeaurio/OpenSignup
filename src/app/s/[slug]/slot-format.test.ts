@@ -182,7 +182,6 @@ describe('capacityLabel', () => {
 
   it('writes a count of a thousand or more without grouping, as before', () => {
     expect(capacityLabel(0, 1500, t)).toEqual({ text: '1500 left', sr: '1500 of 1500 spots left' });
-    expect(capacityLabel(1234, null, t)).toEqual({ text: '1234', sr: '1234 signed up' });
   });
 
   it('takes its words from the catalog', () => {
@@ -190,13 +189,11 @@ describe('capacityLabel', () => {
       text: 'left {"left":2}',
       sr: 'leftOf {"left":2,"capacity":3}',
     });
-    expect(capacityLabel(3, null, standIn)).toEqual({ text: '3', sr: 'signedUp {"count":3}' });
   });
 
-  it('hides a bare count on an unlimited slot until someone has signed up', () => {
-    // A lone "0" has no denominator to anchor it and reads as noise.
+  it('never shows a count on an unlimited slot', () => {
     expect(capacityLabel(0, null, t)).toEqual({ text: '', sr: null });
-    expect(capacityLabel(3, null, t)).toEqual({ text: '3', sr: '3 signed up' });
+    expect(capacityLabel(3, null, t)).toEqual({ text: '', sr: null });
   });
 });
 

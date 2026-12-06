@@ -20,6 +20,7 @@ interface EditFormProps {
    * the quantity field is left out; above 1 it is the field's `max`.
    */
   maxQuantity: number | null;
+  showResponseTable?: boolean;
 }
 
 export default function EditForm({
@@ -29,6 +30,7 @@ export default function EditForm({
   initialNotes,
   initialQuantity,
   maxQuantity,
+  showResponseTable,
 }: EditFormProps) {
   const router = useRouter();
   const t = useTranslations('participant.editForm');
@@ -165,6 +167,9 @@ export default function EditForm({
         <p id={spotsMaxId} className="text-sm text-ink-muted">
           {t('spotsMax', { max: spotsMax })}
         </p>
+      ) : null}
+      {showResponseTable ? (
+        <p className="text-sm text-ink-muted">{tFields('publicResponseNotice')}</p>
       ) : null}
       <Field label={tFields('name')} type="text" name="name" required defaultValue={initialName} />
       <NotesAndSpots

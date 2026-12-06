@@ -19,6 +19,7 @@ export const CommitmentCreateInputSchema = z.object({
   name: NameSchema,
   email: ParticipantEmailSchema,
   notes: z.string().max(NOTES_MAX_LENGTH).optional(),
+  shareNote: z.boolean().optional(),
   quantity: z.number().int().positive().max(QUANTITY_MAX).default(1),
   /**
    * Random, made by the client for one sign-up and sent again with any retry

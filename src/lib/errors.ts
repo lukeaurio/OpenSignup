@@ -55,6 +55,7 @@ const HTTP_STATUS: Record<ErrorCode, number> = {
  * - `name_required` (`invalid_input` on `name`): blank once trimmed.
  * - `name_too_long` (`invalid_input` on `name`): over `NAME_MAX_LENGTH`.
  * - `notes_too_long` (`invalid_input` on `notes`): over `NOTES_MAX_LENGTH`.
+ * - `notes_required` (`invalid_input` on `notes`): a new sign-up needs a nonblank note.
  * - `quantity_too_small` (`invalid_input` on `quantity`): under 1.
  * - `quantity_too_large` (`invalid_input` on `quantity`): over `QUANTITY_MAX`.
  * - `quantity_not_whole` (`invalid_input` on `quantity`): not a whole number
@@ -101,6 +102,7 @@ export type ErrorReason =
   | 'name_required'
   | 'name_too_long'
   | 'notes_too_long'
+  | 'notes_required'
   | 'quantity_too_small'
   | 'quantity_too_large'
   | 'quantity_not_whole'

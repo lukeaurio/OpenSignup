@@ -185,6 +185,14 @@ export async function saveSignupSettingsAction(signupId: string, formData: FormD
       settings.theme = typeof theme === 'string' ? theme : '';
     }
   }
+  for (const key of ['shareResponseNotes', 'showResponseTable']) {
+    if (formData.has(`${key}Shown`)) {
+      const value = formData.get(key) === 'on';
+      if (String(value) !== formData.get(`${key}Shown`)) {
+        settings[key] = value;
+      }
+    }
+  }
 
   const actor = await requireActor();
   const settingsPath = `/app/signups/${signupId}/settings`;

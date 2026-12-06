@@ -66,6 +66,14 @@ describe('settings.theme', () => {
   );
 });
 
+describe('settings.shareResponseNotes', () => {
+  it('defaults to private and accepts only booleans', () => {
+    expect(SignupSettingsSchema.parse({}).shareResponseNotes).toBe(false);
+    expect(SignupSettingsSchema.parse({ shareResponseNotes: true }).shareResponseNotes).toBe(true);
+    expect(SignupSettingsSchema.safeParse({ shareResponseNotes: 'true' }).success).toBe(false);
+  });
+});
+
 describe('settings.locale', () => {
   // Lenient on purpose: the services refuse a language the caller sends that
   // isn't offered, but one already stored must still parse.

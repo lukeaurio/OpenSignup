@@ -67,9 +67,7 @@ export function buildMetaSegments({
  * for a full one: "1 left" or "0 left" says nothing the Sign-up button (or
  * "Full") doesn't already. That state lives entirely in the action column.
  *
- * A `null` capacity means unlimited, where a bare "3" has no denominator to
- * anchor it — so it appears only once someone has signed up, and the
- * screen-reader text supplies the missing noun.
+ * An unlimited slot never has a remaining-spots count.
  */
 export interface CapacityLabel {
   /** Rendered in the count column; an empty string renders nothing at all. */
@@ -83,16 +81,11 @@ export function capacityLabel(
   capacity: number | null,
   t: Translator<'participant.slot'>,
 ): CapacityLabel {
-  if (capacity === null) {
-    return committed > 0
-      ? { text: String(committed), sr: t('signedUp', { count: committed }) }
-      : { text: '', sr: null };
-  }
   // `capacity` is typed `number | null`, so 0 is representable even though
   // CapacitySchema is `.positive()` and no validated write can produce it.
   // Without this it fell through to the fraction branch as a meaningless
   // "0/0"; the expression this replaced rendered a bare "0" for the same row.
-  if (capacity <= 1) return { text: '', sr: null };
+  if (capacity === null || capacity <= 1) return { text: '', sr: null };
   const left = spotsLeft(capacity, committed);
   if (left === 0) return { text: '', sr: null };
   return { text: t('left', { left }), sr: t('leftOf', { left, capacity }) };

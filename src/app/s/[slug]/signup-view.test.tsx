@@ -400,7 +400,7 @@ describe('<SignupViewBody /> text, from the catalog in the signup’s language',
     );
     expect(screen.getByText(slot('left'))).toBeInTheDocument();
     expect(screen.getByText(slot('leftOf'))).toHaveClass('sr-only');
-    expect(screen.getByText(slot('signedUp'))).toHaveClass('sr-only');
+    expect(screen.queryByText('3', { exact: true })).not.toBeInTheDocument();
     expect(screen.getByText(view('full'))).toBeInTheDocument();
     expect(screen.getByText(view('closed'))).toBeInTheDocument();
     // The slot with no date: its group's heading, and its title, which has no

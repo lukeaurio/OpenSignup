@@ -48,7 +48,14 @@ export function toSignupViewProps(
   committedBySlot?: Record<string, number>,
 ): Pick<
   SignupViewProps,
-  'signup' | 'fields' | 'groupByRef' | 'slots' | 'slug' | 'theme' | 'responseDialog'
+  | 'signup'
+  | 'fields'
+  | 'groupByRef'
+  | 'slots'
+  | 'slug'
+  | 'theme'
+  | 'responseDialog'
+  | 'shareResponseNotes'
 > {
   return {
     signup: toSignupViewSignup(signup),
@@ -58,12 +65,14 @@ export function toSignupViewProps(
     slug: signup.slug,
     theme: signupTheme(signup.settings.theme),
     responseDialog: responseDialog(signup.settings.responseDialog),
+    shareResponseNotes: signup.settings.shareResponseNotes === true,
   };
 }
 
 interface SignupViewCommonProps {
   theme?: SignupTheme;
   responseDialog?: ResponseDialog;
+  shareResponseNotes?: boolean;
   signup: SignupViewSignup;
   fields: SignupViewField[];
   groupByRef: string | null;
@@ -77,6 +86,8 @@ interface SignupViewCommonProps {
   ownCommitments?: OwnCommitment[];
 }
 
+type PublicResponse = { slotId: string; name: string; comment: string };
+
 /**
  * - 'live': real signup, real CommitDialog.
  * - 'preview': organizer-only preview (Build tab); Sign-up button is
@@ -87,7 +98,12 @@ interface SignupViewCommonProps {
  */
 type SignupViewProps = SignupViewCommonProps &
   (
-    | { mode: 'live' | 'showcase' }
+    | {
+        mode: 'live';
+        sharedNotes?: { slotId: string; note: string }[];
+        publicResponses?: PublicResponse[];
+      }
+    | { mode: 'showcase' }
     | {
         mode: 'preview';
         /**
@@ -183,6 +199,20 @@ export function SignupViewBody(props: SignupViewProps) {
   const primaryRef = primary?.ref;
   const groups = groupSlots(slots, groupField, locale, tSlot);
   const ownBySlot = new Map((ownCommitments ?? []).map((c) => [c.slotId, c]));
+  const publicResponses = props.mode === 'live' ? props.publicResponses : undefined;
+  const responsesBySlot = new Map<string, PublicResponse[]>();
+  for (const response of publicResponses ?? []) {
+    const responses = responsesBySlot.get(response.slotId) ?? [];
+    responses.push(response);
+    responsesBySlot.set(response.slotId, responses);
+  }
+  const notesBySlot = new Map<string, string[]>();
+  for (const { slotId, note } of props.mode === 'live' ? (props.sharedNotes ?? []) : []) {
+    if (!note.trim()) continue;
+    const notes = notesBySlot.get(slotId) ?? [];
+    notes.push(note);
+    notesBySlot.set(slotId, notes);
+  }
   const firstOwn = ownCommitments?.[0] ?? null;
   const ownCount = ownCommitments?.length ?? 0;
   const firstOwnSlot = firstOwn ? (slots.find((s) => s.id === firstOwn.slotId) ?? null) : null;
@@ -282,12 +312,16 @@ export function SignupViewBody(props: SignupViewProps) {
                   : capacityLabel(slot.committed, slot.capacity, tSlot);
                 const actionName = slotAccessibleName(group.label || null, title, meta);
                 const nameGroup = nameGroupFor(slot, groupField, locale, tSlot);
+                const responses = responsesBySlot.get(slot.id);
+                const responseCaption = responses
+                  ? `${t('publicResponses.title')}: ${actionName}`
+                  : '';
                 return (
                   <li
                     key={slot.id}
                     className={`flex items-center justify-between gap-3 px-3 py-2.5 sm:gap-4 sm:px-[18px] sm:py-3 ${
                       idx > 0 ? 'border-t border-surface-sunk' : ''
-                    } ${isOwn ? 'bg-success/5' : ''}`}
+                    } ${isOwn ? 'bg-success/5' : ''} ${responses ? 'flex-wrap' : ''}`}
                   >
                     <div className="min-w-0 flex-1">
                       {/* Two lines, not `truncate`: the part a long name cut
@@ -312,6 +346,18 @@ export function SignupViewBody(props: SignupViewProps) {
                         <p className="line-clamp-3 text-sm text-ink-muted sm:line-clamp-2">
                           {meta.join(' · ')}
                         </p>
+                      ) : null}
+                      {notesBySlot.has(slot.id) ? (
+                        <div className="mt-2 text-sm">
+                          <p className="font-medium">{t('sharedNotes')}</p>
+                          <ul className="max-h-40 overflow-y-auto">
+                            {notesBySlot.get(slot.id)!.map((note, index) => (
+                              <li key={index} className="whitespace-pre-wrap break-words">
+                                {note}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
                       ) : null}
                     </div>
                     <div className="flex shrink-0 items-center gap-3">
@@ -370,6 +416,8 @@ export function SignupViewBody(props: SignupViewProps) {
                             slug={slug}
                             requireEmail={signup.requireEmail}
                             responseDialog={props.responseDialog}
+                            shareResponseNotes={!publicResponses && props.shareResponseNotes}
+                            showResponseTable={publicResponses !== undefined}
                             sendsReminder={willSendReminder({
                               sendReminders: signup.sendReminders,
                               slotAt: slot.slotAt ? new Date(slot.slotAt) : null,
@@ -378,6 +426,31 @@ export function SignupViewBody(props: SignupViewProps) {
                         )}
                       </div>
                     </div>
+                    {responses ? (
+                      <table className="w-full table-fixed text-left text-sm [overflow-wrap:anywhere]">
+                        <caption className="sr-only">{responseCaption}</caption>
+                        <thead className="bg-surface-raised">
+                          <tr>
+                            <th scope="col" className="w-2/5 px-3 py-1.5 font-semibold">
+                              {t('publicResponses.name')}
+                            </th>
+                            <th scope="col" className="px-3 py-1.5 font-semibold">
+                              {props.responseDialog?.notesLabel || t('publicResponses.comments')}
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {responses.map(({ name, comment }, i) => (
+                            <tr key={i} className="border-t border-surface-sunk align-top">
+                              <td className="px-3 py-1.5">{name}</td>
+                              <td className="whitespace-pre-wrap px-3 py-1.5">
+                                {comment.trim() || '—'}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    ) : null}
                   </li>
                 );
               })}
@@ -385,6 +458,9 @@ export function SignupViewBody(props: SignupViewProps) {
           </section>
         ))}
       </div>
+      {publicResponses?.length === 0 ? (
+        <p className="text-sm text-ink-muted">{t('publicResponses.empty')}</p>
+      ) : null}
       {preview ? (
         // The disabled Sign up buttons' tip, as their description: in the
         // organizer's language and marked with it, which their `title`

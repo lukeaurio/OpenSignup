@@ -185,6 +185,35 @@ describe('Settings tab: response dialog', () => {
   });
 });
 
+describe('Settings tab: sharing response notes', () => {
+  it.each(['owner', 'admin'] as const)('offers an off-by-default checkbox to %s', async (role) => {
+    stored.role = role;
+    await renderTab();
+    const input = document.querySelector<HTMLInputElement>('[name="shareResponseNotes"]')!;
+    expect(input).not.toBeChecked();
+    expect(input).toHaveAccessibleDescription();
+    expect(input.form?.elements.namedItem('shareResponseNotesShown')).toHaveValue('false');
+    const table = screen.getByRole('checkbox', { name: 'Show response table on the invitation' });
+    expect(table).not.toBeChecked();
+    expect(table).toHaveAccessibleDescription(/including ones already submitted/);
+  });
+
+  it('shows the saved choice', async () => {
+    stored.settings = { shareResponseNotes: true };
+    await renderTab();
+    expect(document.querySelector('[name="shareResponseNotes"]')).toBeChecked();
+    expect(document.querySelector('[name="shareResponseNotesShown"]')).toHaveValue('true');
+  });
+
+  it.each(['editor', 'viewer', null] as const)('hides the control from %s', async (role) => {
+    stored.role = role;
+    await renderTab();
+    expect(document.querySelector('[name="shareResponseNotes"]')).not.toBeInTheDocument();
+    expect(document.querySelector('[name="shareResponseNotesShown"]')).not.toBeInTheDocument();
+    expect(document.querySelector('[name="showResponseTable"]')).not.toBeInTheDocument();
+  });
+});
+
 describe('Settings tab: Signup language', () => {
   beforeEach(shipOnlyEnglish);
 

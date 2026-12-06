@@ -340,3 +340,79 @@ describe('signup response dialog service boundary', () => {
     expect(fx.stored().settings).toMatchObject({ requireEmail: false, sendReminders: false });
   });
 });
+
+describe('signup response sharing service boundary', () => {
+  it('defaults to private, then lets an admin enable sharing and an owner turn it off', async () => {
+    const fx = fixture();
+    const created = await createSignup(
+      fx.db,
+      organizer('editor'),
+      'ws_theme',
+      { title: 'Potluck' },
+      { template },
+    );
+    expect(created).toMatchObject({ ok: true, value: { settings: { shareResponseNotes: false } } });
+    expect(
+      await updateSignup(fx.db, organizer('admin'), 'sig_theme', {
+        settings: { shareResponseNotes: true },
+      }),
+    ).toMatchObject({ ok: true, value: { settings: { shareResponseNotes: true } } });
+    expect(
+      await updateSignup(fx.db, organizer('editor'), 'sig_theme', {
+        settings: { sendReminders: false },
+      }),
+    ).toMatchObject({ ok: true, value: { settings: { shareResponseNotes: true } } });
+    expect(
+      await updateSignup(fx.db, organizer('owner'), 'sig_theme', {
+        settings: { shareResponseNotes: null },
+      }),
+    ).toMatchObject({ ok: true, value: { settings: { shareResponseNotes: false } } });
+  });
+
+  it.each([true, false, null, undefined])('refuses an editor setting %s', async (value) => {
+    const fx = fixture();
+    const input = { title: 'Potluck', settings: { shareResponseNotes: value } };
+    await expect(
+      createSignup(fx.db, organizer('editor'), 'ws_theme', input, { template }),
+    ).rejects.toMatchObject({ serviceError: { code: 'forbidden' } });
+    await expect(
+      updateSignup(fx.db, organizer('editor'), 'sig_theme', input),
+    ).rejects.toMatchObject({ serviceError: { code: 'forbidden' } });
+    expect(fx.values).not.toHaveBeenCalled();
+    expect(fx.set).not.toHaveBeenCalled();
+  });
+
+  it('does not treat a string as consent to enable sharing', async () => {
+    const fx = fixture();
+    const input = { title: 'Potluck', settings: { shareResponseNotes: 'true' } };
+    expect(
+      await createSignup(fx.db, organizer('owner'), 'ws_theme', input, { template }),
+    ).toMatchObject({
+      ok: false,
+      error: { code: 'invalid_input', field: 'settings.shareResponseNotes' },
+    });
+    expect(await updateSignup(fx.db, organizer('admin'), 'sig_theme', input)).toMatchObject({
+      ok: false,
+      error: { code: 'invalid_input', field: 'settings.shareResponseNotes' },
+    });
+    expect(fx.values).not.toHaveBeenCalled();
+    expect(fx.set).not.toHaveBeenCalled();
+  });
+
+  it('requires an admin to publish the invitation response table', async () => {
+    const fx = fixture();
+    const input = { title: 'Potluck', settings: { showResponseTable: true } };
+    await expect(
+      createSignup(fx.db, organizer('editor'), 'ws_theme', input, { template }),
+    ).rejects.toMatchObject({ serviceError: { code: 'forbidden' } });
+    await expect(
+      updateSignup(fx.db, organizer('editor'), 'sig_theme', input),
+    ).rejects.toMatchObject({ serviceError: { code: 'forbidden' } });
+    expect(fx.values).not.toHaveBeenCalled();
+    expect(fx.set).not.toHaveBeenCalled();
+    expect(await updateSignup(fx.db, organizer('admin'), 'sig_theme', input)).toMatchObject({
+      ok: true,
+      value: { settings: { showResponseTable: true } },
+    });
+  });
+});

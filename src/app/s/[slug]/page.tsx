@@ -14,7 +14,11 @@ import { shortenToLimit } from '@/lib/shorten';
 import { INSTANCE_NAME } from '@/lib/site-config';
 import { trimSlugTail } from '@/lib/slug';
 import { recordPublicView, trackAfterResponse } from '@/lib/view-tracker';
-import { getOwnCommitmentsForSignup } from '@/services/commitments';
+import {
+  getOwnCommitmentsForSignup,
+  listPublicResponses,
+  listSharedResponseNotes,
+} from '@/services/commitments';
 import { findDraftForOrganizer } from '@/services/signups';
 import { loadPublicSignup } from '@/services/signups.cached';
 import { organizerBarSignupId } from './organizer-bar';
@@ -165,9 +169,11 @@ export default async function PublicSignupPage({ params }: PageParams) {
   // The session read costs a visitor nothing: with no session cookie Auth.js
   // answers without touching the database. Only a signed-in organizer pays
   // for it, and it runs alongside the commitments read.
-  const [found, session] = await Promise.all([
+  const showResponseTable = sig.settings.showResponseTable === true;
+  const [found, session, publicResponses] = await Promise.all([
     getOwnCommitmentsForSignup(getDb(), sig.id, candidates),
     getOrganizerSession(),
+    showResponseTable ? listPublicResponses(getDb(), sig.id) : undefined,
   ]);
   const organizerSignupId = organizerBarSignupId(toActor(session), sig);
   // The strip is the organizer's, in the organizer app's language for them:
@@ -181,6 +187,14 @@ export default async function PublicSignupPage({ params }: PageParams) {
     slotId: c.slotId,
     editUrl: commitmentEditUrl(slug, c.id, tokenById.get(c.id) ?? ''),
   }));
+  const sharedNotes =
+    !showResponseTable && sig.settings.shareResponseNotes === true && found.length > 0
+      ? await listSharedResponseNotes(
+          getDb(),
+          sig.id,
+          found.map((c) => c.id),
+        )
+      : [];
 
   await trackAfterResponse(recordPublicView, {
     signupId: sig.id,
@@ -223,6 +237,8 @@ export default async function PublicSignupPage({ params }: PageParams) {
           locale={locale}
           mode="live"
           ownCommitments={ownCommitments}
+          sharedNotes={sharedNotes}
+          publicResponses={publicResponses}
         />
       </main>
     </>

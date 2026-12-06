@@ -71,6 +71,20 @@ describe('CommitmentCreateInputSchema idempotencyKey', () => {
   });
 });
 
+describe('sharing a note', () => {
+  it('accepts only an optional boolean on creation and ignores it on edit', () => {
+    for (const shareNote of [true, false, undefined]) {
+      expect(CommitmentCreateInputSchema.parse({ name: 'Pat', shareNote }).shareNote).toBe(
+        shareNote,
+      );
+    }
+    expect(CommitmentCreateInputSchema.safeParse({ name: 'Pat', shareNote: 'true' }).success).toBe(
+      false,
+    );
+    expect(CommitmentUpdateInputSchema.parse({ shareNote: true })).not.toHaveProperty('shareNote');
+  });
+});
+
 describe('Commitment names', () => {
   it('refuses a name of only spaces on sign-up and on edit, on the name field', () => {
     const created = CommitmentCreateInputSchema.safeParse({ name: '   ' });

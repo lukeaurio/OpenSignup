@@ -120,6 +120,8 @@ const settingsShape = SignupSettingsSchema.removeDefault().omit({
   locale: true,
   theme: true,
   responseDialog: true,
+  shareResponseNotes: true,
+  showResponseTable: true,
 }).shape;
 type WithoutDefaults<T extends z.ZodRawShape> = {
   [K in keyof T]: T[K] extends z.ZodDefault<infer Inner> ? Inner : T[K];
@@ -142,8 +144,14 @@ const SparseSettingsSchema = z
       'The preset for the shared signup page and slot groups. Only a workspace owner or admin may set or clear it. Setting a preset replaces a custom design; null restores Classic.',
     ),
     responseDialog: ResponseDialogSchema.nullable().describe(
-      'Public instructions and an optional notes prompt for the initial signup response dialog only. Only a workspace owner or admin may change it. Replaces this dialog configuration; null restores the default wording. Answers remain notes, not extra spots.',
+      'Public instructions and a notes prompt for the initial signup response dialog only. Set notesRequired to true to require a nonblank answer. Only a workspace owner or admin may change it. Replaces this dialog configuration; null restores defaults. Answers remain notes, not extra spots.',
     ),
+    shareResponseNotes: z
+      .boolean()
+      .nullable()
+      .describe(
+        'Let confirmed participants see notes that their authors explicitly chose to share. Does not share existing private notes, names or email addresses. Only a workspace owner or admin may change it. false or null hides shared notes.',
+      ),
   })
   .partial()
   .strict();

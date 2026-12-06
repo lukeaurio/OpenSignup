@@ -163,27 +163,29 @@ export async function createSignup(
   requireOrganizer(actor);
   requireWorkspaceWrite(actor, workspaceId);
 
-  const sentTheme =
-    isObject(rawInput) && isObject(rawInput.settings) ? rawInput.settings.theme : undefined;
+  const sentSettings = isObject(rawInput) && isObject(rawInput.settings) ? rawInput.settings : {};
+  const sentTheme = sentSettings.theme;
   if (sentTheme !== undefined) {
     requireWorkspaceAdmin(actor, workspaceId);
     const theme = checkSignupTheme(sentTheme);
     if (!theme.ok) return theme;
   }
-  const sentDialog =
-    isObject(rawInput) && isObject(rawInput.settings)
-      ? rawInput.settings.responseDialog
-      : undefined;
+  const sentDialog = sentSettings.responseDialog;
   if (sentDialog !== undefined) {
     requireWorkspaceAdmin(actor, workspaceId);
     const dialog = checkResponseDialog(sentDialog);
     if (!dialog.ok) return dialog;
   }
+  if (
+    Object.hasOwn(sentSettings, 'shareResponseNotes') ||
+    Object.hasOwn(sentSettings, 'showResponseTable')
+  ) {
+    requireWorkspaceAdmin(actor, workspaceId);
+  }
 
   const input = parseInputSafe(SignupCreateInputSchema, rawInput, SIGNUP_INPUT_REASONS);
   if (!input.ok) return input;
-  const sentLocale =
-    isObject(rawInput) && isObject(rawInput.settings) ? rawInput.settings.locale : undefined;
+  const sentLocale = sentSettings.locale;
   const chosen =
     sentLocale === undefined && opts.organizer ? newSignupLocale(opts.organizer) : null;
   const data = chosen
@@ -411,6 +413,9 @@ export async function updateSignup(
         const dialog = checkResponseDialog(sent.responseDialog);
         if (!dialog.ok) return dialog;
       }
+    }
+    if (Object.hasOwn(sent, 'shareResponseNotes') || Object.hasOwn(sent, 'showResponseTable')) {
+      requireWorkspaceAdmin(actor, row.workspaceId);
     }
     if (isObject(rawInput) && isObject(rawInput.settings)) {
       // The anchor stays out of the merge, so below it is only ever what the

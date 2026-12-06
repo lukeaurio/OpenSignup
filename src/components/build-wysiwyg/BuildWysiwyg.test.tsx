@@ -27,6 +27,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 const settings: SignupSettings = {
+  shareResponseNotes: false,
   requireEmail: true,
   allowNotes: true,
   showWhoSignedUp: true,

@@ -33,6 +33,8 @@ export function inputMessage(
       return { message: t('name', { max: NAME_MAX_LENGTH }) };
     case 'notes_too_long':
       return { message: t('notes', { max: NOTES_MAX_LENGTH }) };
+    case 'notes_required':
+      return { message: t('notesRequired') };
     case 'quantity_too_small':
     case 'quantity_too_large':
     case 'quantity_not_whole':
