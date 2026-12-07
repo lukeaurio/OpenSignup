@@ -1,3 +1,4 @@
+import type { Signup } from '@/db/schema/signups';
 import type { ToolContext } from '../context';
 
 /** A unit-test context: one owner in one workspace, arrived through app `c`. */
@@ -22,7 +23,7 @@ export function unitContext(overrides: Partial<ToolContext> = {}): ToolContext {
 }
 
 /** A signup row as the services return it, for mocked service results. */
-export function signupRow(overrides: Record<string, unknown> = {}) {
+export function signupRow(overrides: Partial<Signup> = {}): Signup {
   return {
     id: 'sig_1',
     slug: 'bake-sale',
@@ -30,6 +31,7 @@ export function signupRow(overrides: Record<string, unknown> = {}) {
     description: 'Bring cakes',
     status: 'draft',
     visibility: 'unlisted',
+    opensAt: null,
     closesAt: null,
     settings: { groupByFieldRefs: [] },
     createdAt: new Date('2026-09-01T00:00:00Z'),

@@ -8,6 +8,10 @@ import { customizeSignupTheme } from '@/lib/signup-theme';
 import { listWorkspaces } from './workspaces';
 import { CATALOG_LOCALES } from '@/i18n/config';
 
+// runTool records each failed call; the record has its own tests
+// (failed-calls.test.ts), and these calls fail on purpose with no database.
+vi.mock('@/mcp/failed-calls', () => ({ recordFailedCall: async () => {} }));
+
 const READ_TOOLS = [listWorkspaces, listSignups, getSignup];
 
 const listSignupSummariesForWorkspace = vi.fn();
@@ -50,7 +54,7 @@ beforeEach(() => {
 describe('read tools', () => {
   it('redacts banner images in both MCP result representations and shared detail serializers', async () => {
     const theme = { ...customizeSignupTheme('classic'), banner: 'data:image/jpeg;base64,SECRET' };
-    const themed = { ...row, opensAt: null, settings: { groupByFieldRefs: [], theme } };
+    const themed = { ...row, settings: { groupByFieldRefs: [], theme } };
     getSignupForOrganizer.mockResolvedValueOnce(ok({ ...themed, fields: [], slots: [] }));
     const client = await connectTestClient(ctx, READ_TOOLS);
     const result = await client.callTool({ name: 'get_signup', arguments: { signupId: 'sig_1' } });

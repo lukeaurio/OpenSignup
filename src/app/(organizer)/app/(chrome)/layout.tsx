@@ -4,9 +4,10 @@ import { getOrganizerSession, requireOrganizerSession } from '@/auth/session';
 import { signOutOrganizer } from '@/auth/sign-out';
 import { localeOfOrganizer } from '@/i18n/locale';
 import { getServerTranslator } from '@/i18n/server';
+import { helpLinkFor } from '@/lib/seo';
 import { INSTANCE_NAME } from '@/lib/site-config';
-import { ColorMode } from '../../../color-mode';
 import { withSiteName } from '@/lib/tab-title';
+import { ColorMode } from '../../../color-mode';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = getServerTranslator(localeOfOrganizer(await getOrganizerSession()), 'organizer.chrome');
@@ -55,7 +56,11 @@ export default async function OrganizerLayout({
             <span className="hidden md:contents">{crumbs}</span>
           </nav>
           <nav className="flex shrink-0 flex-wrap items-center justify-end gap-2 sm:gap-4">
-            <Link href="/help" className="text-sm text-ink-muted transition hover:text-ink">
+            {/* Help in the organizer's language, once it has shipped to `site`. */}
+            <Link
+              href={helpLinkFor(locale)}
+              className="text-sm text-ink-muted transition hover:text-ink"
+            >
               {t('help')}
             </Link>
             {/* The account itself is the way into settings; on narrow screens the

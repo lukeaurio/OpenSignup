@@ -139,7 +139,8 @@ export function CreateAndPublishASignup() {
         </p>
         <p>
           You can&apos;t undo deleting a slot. To remove one you don&apos;t need, open it and choose{' '}
-          <Ui>{UI.delete}</Ui>. Don&apos;t leave a slot empty: people see it as{' '}
+          <Ui>{UI.delete}</Ui>. If people have signed up for it, they lose their spot, and we
+          don&apos;t email them about it. Don&apos;t leave a slot empty: people see it as{' '}
           <Ui>{UI.untitledSlot}</Ui>.
         </p>
       </HelpSection>
@@ -171,9 +172,9 @@ export function CreateAndPublishASignup() {
             </p>
             <Screenshot
               src="/help/create-and-publish-a-signup/share-panel.png"
-              alt="The panel that opens after publishing, with the link, Copy link, a message to send, Copy message, Email it, a QR code and Print sheet."
+              alt="The panel that opens after publishing, with the link, Copy link, a message to send, Copy message, Email it, a QR code, Print sheet, and code for a website with Copy code."
               width={420}
-              height={527}
+              height={745}
             />
           </Step>
           <Step>
@@ -206,6 +207,11 @@ export function CreateAndPublishASignup() {
                 spots are left in each slot with a limit. It has a QR code of the link too, but
                 never shows who signed up. Choose <Ui>{UI.print}</Ui> to print it. It says which day
                 its counts are from, since paper doesn&apos;t change when people sign up.
+              </li>
+              <li>
+                To show your slots on your own website, find <Ui>{UI.putOnWebsite}</Ui> and choose{' '}
+                <Ui>{UI.copyCode}</Ui>. Paste the code into a page on your website. People see the
+                slots there, and sign up on your signup&apos;s own page.
               </li>
             </Bullets>
           </Step>
