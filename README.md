@@ -193,6 +193,8 @@ The site listens on `127.0.0.1:3000` by default. To use a different port, set `P
 
 When you change `.env`, run the same command again. Values that start with `NEXT_PUBLIC_` are built into the app, and `--build` picks up the new ones.
 
+To run your own outbound SMTP server, use the [Docker Mailserver setup guide](docs/docker-mailserver.md).
+
 Organizers can connect AI assistants with no extra setup, as long as `AUTH_URL` is your site's HTTPS address. See [For self-hosters](docs/connect-ai-assistant.md#for-self-hosters).
 
 ### Optional features
