@@ -1,6 +1,6 @@
 import { and, eq, isNotNull, isNull, or, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
 import type { PgSelect } from 'drizzle-orm/pg-core';
-import type { Db, Queryable } from '@/db/client';
+import type { Queryable } from '@/db/client';
 import { commitments } from '@/db/schema/commitments';
 import { participants } from '@/db/schema/participants';
 import { signups } from '@/db/schema/signups';
@@ -115,7 +115,7 @@ export const slotSettled: SQL = sql`NOT EXISTS (
  * what the scan and the job decide.
  */
 export async function skipReasons(
-  db: Db,
+  db: Queryable,
   commitmentId: string,
   rules: Record<string, SQL>,
 ): Promise<string[] | null> {
@@ -206,7 +206,7 @@ export function slotMovedSinceToldQuery(db: Queryable, commitmentId: string) {
  * was moved to (`slotTimeFromMove`), as the slot-change email asks. False when
  * there is no such commitment.
  */
-export async function slotMovedSinceTold(db: Db, commitmentId: string): Promise<boolean> {
+export async function slotMovedSinceTold(db: Queryable, commitmentId: string): Promise<boolean> {
   const [row] = await slotMovedSinceToldQuery(db, commitmentId);
   return row?.moved === true;
 }

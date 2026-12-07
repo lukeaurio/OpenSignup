@@ -12,7 +12,7 @@ export function parseInputSafe<T extends z.ZodTypeAny>(
   raw: unknown,
   reasons?: ZodIssueReasons,
 ): Result<z.output<T>, ServiceError> {
-  const parsed = schema.safeParse(raw);
+  const parsed = schema.safeParse(raw, { reportInput: true });
   if (!parsed.success) return err(fromZodError(parsed.error, reasons));
   return ok(parsed.data);
 }

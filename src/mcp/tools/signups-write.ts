@@ -115,7 +115,7 @@ export const createSignupTool = defineTool({
  * language that hasn't shipped to participants, with the REST API's message,
  * and `null` clears it, as over REST.
  */
-const settingsShape = SignupSettingsSchema.removeDefault().omit({
+const settingsShape = SignupSettingsSchema.unwrap().omit({
   ...UNREAD_SETTINGS,
   locale: true,
   theme: true,

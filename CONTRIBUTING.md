@@ -28,7 +28,7 @@ In a separate terminal, run the reminder worker if you're touching jobs or email
 pnpm worker
 ```
 
-Run `pnpm test` for unit tests, `pnpm test:db` for integration tests against the compose Postgres, and `pnpm test:e2e` for Playwright.
+Run `pnpm test` for unit tests. DB and Playwright tests require a separate disposable test database; follow the [test setup](README.md#database-and-browser-tests) before running `pnpm test:db` or `pnpm test:e2e`.
 
 ## Pull requests
 

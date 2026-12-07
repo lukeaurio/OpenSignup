@@ -64,7 +64,7 @@ declare const messages: {
       "optional": "optional",
       "notesRequired": "Notes (required)",
       "required": "required",
-      "publicResponseNotice": "Anyone with the signup link can see your name and comment. Leave out anything private.",
+      "publicResponseNotice": "I agree to show my name and comment to anyone with the signup link.",
       "spots": "Spots"
     },
     "defaults": {
@@ -415,7 +415,7 @@ declare const messages: {
       },
       "showResponseTable": {
         "label": "Show response table on the invitation",
-        "help": "Anyone with the link can see names and comments from all current responses, including ones already submitted. Only turn this on if those participants agreed to share. Email addresses are not shown."
+        "help": "Anyone with the link can see names and comments that participants choose to share. Responses stay private unless the participant opts in. The table does not show email addresses."
       },
       "responseDialog": {
         "title": "Response dialog",

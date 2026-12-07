@@ -7,6 +7,7 @@ x-instance-build: &instance-build
   build:
     context: .
     args:
+      SINGLE_ADMIN_MODE: ${SINGLE_ADMIN_MODE:-false}
       NEXT_PUBLIC_INSTANCE_NAME: ${NEXT_PUBLIC_INSTANCE_NAME:?NEXT_PUBLIC_INSTANCE_NAME required for build}
       NEXT_PUBLIC_SUPPORT_EMAIL: ${NEXT_PUBLIC_SUPPORT_EMAIL:?NEXT_PUBLIC_SUPPORT_EMAIL required for build}
       NEXT_PUBLIC_SOURCE_URL: ${NEXT_PUBLIC_SOURCE_URL:?NEXT_PUBLIC_SOURCE_URL required for build}
@@ -31,6 +32,8 @@ x-instance-build: &instance-build
 x-app-env: &app-env
   DATABASE_URL: ${EXTERNAL_DATABASE_URL:-postgres://${POSTGRES_USER:-signup}@db:5432/${POSTGRES_DB:-signup}}
   PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}
+  SINGLE_ADMIN_MODE: ${SINGLE_ADMIN_MODE:-false}
+  SINGLE_ADMIN_EMAIL: ${SINGLE_ADMIN_EMAIL:-}
 
 services:
   db:
@@ -73,7 +76,9 @@ services:
       HOSTNAME: 0.0.0.0
       PORT: '3000'
     ports:
-      - '${PORT:-3000}:3000'
+      - target: 3000
+        published: '${PORT:-3000}'
+        host_ip: '${WEB_BIND_ADDRESS:-127.0.0.1}'
     restart: unless-stopped
     healthcheck:
       test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/api/public/health']
@@ -90,8 +95,7 @@ services:
     environment: *app-env
     # Go through the `worker` script rather than invoking tsx directly, so the
     # worker's JSX tsconfig stays defined in exactly one place.
-    # Exactly one replica: the check that stops a reminder being sent twice
-    # is not a lock (see sendReminderJob in src/jobs/reminders.ts).
+    # Run one worker per instance, including during upgrades.
     command: ['pnpm', 'worker']
     restart: unless-stopped
 

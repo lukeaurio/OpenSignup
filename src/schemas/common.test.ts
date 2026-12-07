@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { zodToJsonSchema } from 'zod-to-json-schema';
 import { describe, expect, it } from 'vitest';
 import { NAME_MAX_LENGTH } from '@/lib/participant-limits';
 import { boundedArray, EmailSchema, NameSchema, normalizeEmail } from './common';
@@ -54,22 +53,18 @@ describe('boundedArray', () => {
     expect(Ids.parse(['a', 'b', 'c'])).toEqual(['a', 'b', 'c']);
   });
 
-  it('refuses a too-long array as .max() does, parsing only its first max items', () => {
+  it('refuses a too-long array with a bounded number of issues', () => {
     const result = Ids.safeParse(Array.from({ length: 10_000 }, () => 0));
     expect(result.success).toBe(false);
     expect(result.error?.issues).toEqual([
       {
         code: 'too_big',
         maximum: 3,
-        type: 'array',
+        origin: 'array',
         inclusive: true,
-        exact: false,
         path: [],
         message: expect.any(String),
       },
-      expect.objectContaining({ code: 'invalid_type', path: [0] }),
-      expect.objectContaining({ code: 'invalid_type', path: [1] }),
-      expect.objectContaining({ code: 'invalid_type', path: [2] }),
     ]);
   });
 
@@ -106,7 +101,7 @@ describe('boundedArray', () => {
   });
 
   it('describes itself as the plain array in JSON Schema', () => {
-    expect(zodToJsonSchema(Ids, { $refStrategy: 'none' })).toMatchObject({
+    expect(z.toJSONSchema(Ids, { io: 'input' })).toMatchObject({
       type: 'array',
       items: { type: 'string' },
       minItems: 1,

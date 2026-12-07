@@ -119,8 +119,9 @@ export default function TermsPage() {
         </p>
         <p>
           If you choose to share a note, other people who have signed up can read what you write. If
-          the organizer enables the response table, anyone with the signup link can see your name
-          and comment. Leave out anything private, including other people&apos;s details.
+          the organizer enables the response table and you choose to share publicly, anyone with the
+          signup link can see your name and comment. Leave out anything private, including other
+          people&apos;s details.
         </p>
         <p>
           What you arrange through a signup is between you and its organizer. We provide the tool.

@@ -41,7 +41,7 @@ describe('handle()', () => {
         {
           code: 'too_small',
           minimum: 1,
-          type: 'string',
+          origin: 'string',
           inclusive: true,
           message: 'too short',
           path: ['name'],

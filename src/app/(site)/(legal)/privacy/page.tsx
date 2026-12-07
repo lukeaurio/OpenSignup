@@ -112,9 +112,9 @@ export default function PrivacyPage() {
             email address, but people can read any personal details you put in the note.
           </li>
           <li>
-            If the organizer enables the response table, anyone with the signup link can see your
-            display name and comment while your response is active. Your email address is not
-            included in the table.
+            If the organizer enables the response table and you choose to share publicly, anyone
+            with the signup link can see your display name and comment while your response is
+            active. Your email address is not included in the table.
           </li>
           <li>
             A record of what happens to your sign-up, such as when it is made, changed or cancelled,

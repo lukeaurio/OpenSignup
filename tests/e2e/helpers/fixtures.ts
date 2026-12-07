@@ -8,4 +8,4 @@ export function loadSeed(): SeedData {
   return JSON.parse(readFileSync(file, 'utf8')) as SeedData;
 }
 
-export const BASE_URL = process.env.E2E_BASE_URL ?? 'http://localhost:3000';
+export const BASE_URL = 'http://localhost:3100';

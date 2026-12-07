@@ -160,6 +160,8 @@ describe('description', () => {
       '',
     );
     expect(SignupUpdateInputSchema.parse({ title: 'Bake sale' })).not.toHaveProperty('description');
+    expect(SignupUpdateInputSchema.parse({ title: 'Bake sale' })).not.toHaveProperty('tags');
+    expect(SignupUpdateInputSchema.parse({ title: 'Bake sale' })).not.toHaveProperty('settings');
   });
 });
 

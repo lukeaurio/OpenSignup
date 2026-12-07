@@ -316,6 +316,9 @@ export default function CommitDialog({
       email: email || undefined,
       notes: notes || undefined,
       ...(shareResponseNotes && data.get('shareNote') === 'on' ? { shareNote: true } : {}),
+      ...(showResponseTable && data.get('publicDisplayConsent') === 'on'
+        ? { publicDisplayConsent: true }
+        : {}),
       // Unlimited slots and slots down to one spot take one per form submission.
       quantity: Number(data.get('quantity') ?? 1),
     };
@@ -606,7 +609,19 @@ export default function CommitDialog({
             ) : null}
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form
+            onSubmit={handleSubmit}
+            onChange={(event) => {
+              const target = event.target;
+              if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement))
+                return;
+              if (target.name === 'name' || target.name === 'notes') {
+                const consent = event.currentTarget.elements.namedItem('publicDisplayConsent');
+                if (consent instanceof HTMLInputElement) consent.checked = false;
+              }
+            }}
+            className="space-y-4"
+          >
             {responseDialog.instructions ? (
               <p className="whitespace-pre-wrap break-words text-sm text-ink-muted">
                 {responseDialog.instructions}
@@ -661,7 +676,10 @@ export default function CommitDialog({
               )}
             </div>
             {showResponseTable ? (
-              <p className="text-sm text-ink-muted">{tFields('publicResponseNotice')}</p>
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" name="publicDisplayConsent" />
+                {tFields('publicResponseNotice')}
+              </label>
             ) : null}
             <NotesAndSpots
               notes={{

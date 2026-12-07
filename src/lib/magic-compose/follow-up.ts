@@ -53,7 +53,7 @@ const CountSchema = z
  * are checked here, before any quota is charged, so the model gets exact
  * values: a real date, times in order, whole counts, one per item.
  */
-export const FollowUpSchema: z.ZodType<FollowUp, z.ZodTypeDef, unknown> = z
+export const FollowUpSchema: z.ZodType<FollowUp, unknown> = z
   .object({
     what: z
       .object({

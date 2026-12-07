@@ -20,6 +20,8 @@ kubectl -n signups create secret generic opensignup-runtime --from-env-file=/sec
 
 Use a Postgres URL reachable from the pods and an auth secret of at least 32 characters. Make sure the database role can create tables, indexes, and the worker's schema. If moving from Compose, keep the same database and auth secret. Use the database's address in `DATABASE_URL` rather than Compose's `EXTERNAL_DATABASE_URL` or its `db` hostname. Supply the password in the URL, URL-encoded, or in `PGPASSWORD`. Take a backup before deploying against an existing database.
 
+Keep Postgres on a private network reachable from the pods. The chart does not expose a database port. To [run with one administrator](../README.md#run-with-one-administrator), set `SINGLE_ADMIN_MODE: 'true'` and `SINGLE_ADMIN_EMAIL: owner@example.com` in the runtime Secret or under `env`.
+
 Put non-secret runtime settings into your values file. These override keys of the same name in the Secret:
 
 ```yaml
@@ -54,6 +56,40 @@ image:
 ```
 
 Source checkouts default to `latest` without a digest. Mutable tags can change between migration and startup, or on a pod restart outside Helm; use a digest for repeatable deployments. Back up Postgres before an upgrade; a Helm rollback does not undo database migrations. Keep only one release's worker pointed at a given database, including when migrating from Compose.
+
+## Change the runtime Secret
+
+Secret values are read when a container starts. Changing the Secret alone does not restart the web app or worker. For the example release and namespace above, record the current web and worker pod names, replace the Secret with a protected file containing **all** its keys, then restart both Deployments:
+
+```bash
+kubectl -n signups get pods -l app.kubernetes.io/instance=opensignup
+kubectl -n signups create secret generic opensignup-runtime --from-env-file=/secure/opensignup.env --dry-run=client -o yaml | kubectl -n signups replace -f -
+kubectl -n signups rollout restart deployment/opensignup-web deployment/opensignup-worker
+kubectl -n signups rollout status deployment/opensignup-web
+kubectl -n signups rollout status deployment/opensignup-worker
+kubectl -n signups get pods -l app.kubernetes.io/instance=opensignup
+```
+
+Confirm every old web and worker pod is gone, including terminating pods, before retiring an old credential or key. `rollout status` alone does not guarantee terminating pods have exited. Use the actual Deployment names if you set `fullnameOverride` or use another release name. A Helm upgrade also rolls both Deployments, but wait for all old web and worker pods to disappear before retiring the old value.
+
+During a rolling restart, old and new web pods can serve requests at the same time. To enforce a single-admin change at cutover, or rotate a key that cannot overlap, schedule downtime and stop traffic at the ingress. Stop any autoscaler or other controller that would change replicas during this procedure. Do not run a Helm upgrade during this sequence; it can restore replicas before the Secret is updated.
+
+```bash
+kubectl -n signups scale deployment/opensignup-web deployment/opensignup-worker --replicas=0
+kubectl -n signups get pods -l app.kubernetes.io/instance=opensignup
+```
+
+Wait until all web and worker pods are gone, including terminating pods. Then replace the Secret as above and restore the configured web replica count (the example below uses one) and one worker replica:
+
+```bash
+kubectl -n signups create secret generic opensignup-runtime --from-env-file=/secure/opensignup.env --dry-run=client -o yaml | kubectl -n signups replace -f -
+kubectl -n signups scale deployment/opensignup-web --replicas=1
+kubectl -n signups scale deployment/opensignup-worker --replicas=1
+kubectl -n signups rollout status deployment/opensignup-web
+kubectl -n signups rollout status deployment/opensignup-worker
+```
+
+After both rollouts succeed, restore ingress traffic and any autoscaler or other controller stopped for this procedure.
 
 ## Use as a subchart with your own ingress
 

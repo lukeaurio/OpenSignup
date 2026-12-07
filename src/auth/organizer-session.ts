@@ -5,6 +5,7 @@ import { workspaceMembers } from '@/db/schema/members';
 import { organizers } from '@/db/schema/organizers';
 import { workspaces } from '@/db/schema/workspaces';
 import type { Actor, WorkspaceRole } from '@/lib/policy';
+import { organizerEmailAllowed } from './organizer-access';
 
 /**
  * The database half of an organizer's identity, shared by the cookie path
@@ -63,7 +64,7 @@ export async function loadOrganizerSessionById(
     .where(eq(organizers.id, organizerId));
 
   const first = rows[0];
-  if (!first) return null;
+  if (!first || !organizerEmailAllowed(first.orgEmail)) return null;
 
   const memberships = rows
     .filter((r) => r.wsId && r.memberRole)

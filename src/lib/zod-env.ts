@@ -13,16 +13,10 @@ import { z } from 'zod';
  * A string that reports the same tailored message whether the var was never
  * provided or explicitly emptied.
  *
- * `required_error` fires when the key is absent; `invalid_type_error` when it
- * arrives as a non-string. Refinements like `.min(1)` / `.url()` only run once
- * a string is already present, so all three are needed to keep one var's
- * failure legible instead of a bare `Required`.
+ * Refinements like `.min(1)` / `.url()` only run once a string is present,
+ * so the type error also needs the tailored message.
  */
-export const requiredString = (name: string) =>
-  z.string({
-    required_error: `${name} is required`,
-    invalid_type_error: `${name} is required`,
-  });
+export const requiredString = (name: string) => z.string({ error: `${name} is required` });
 
 /**
  * `true` or `false`, read as a boolean, and optional. Anything else, a typo such

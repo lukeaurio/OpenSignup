@@ -61,7 +61,7 @@
       "optional": "freiwillig",
       "notesRequired": "Anmerkung (Pflichtfeld)",
       "required": "Pflichtfeld",
-      "publicResponseNotice": "Wer den Link zur Liste hat, kann deinen Namen und deine Anmerkung sehen. Lass private Angaben weg.",
+      "publicResponseNotice": "Ich bin damit einverstanden, dass mein Name und meine Anmerkung für alle mit dem Link zur Liste sichtbar sind.",
       "spots": "Plätze"
     },
     "defaults": {
@@ -412,7 +412,7 @@
       },
       "showResponseTable": {
         "label": "Tabelle mit Einträgen auf der Einladung anzeigen",
-        "help": "Wer den Link hat, kann Namen und Anmerkungen aus allen aktuellen Einträgen sehen, auch aus bereits abgegebenen. Schalte das nur ein, wenn diese Teilnehmenden der Weitergabe zugestimmt haben. E-Mail-Adressen werden nicht angezeigt."
+        "help": "Wer den Link hat, kann Namen und Anmerkungen sehen, die Teilnehmende teilen möchten. Einträge bleiben privat, solange die Teilnehmenden der Weitergabe nicht zustimmen. Die Tabelle zeigt keine E-Mail-Adressen."
       },
       "responseDialog": {
         "title": "Dialog zum Eintragen",

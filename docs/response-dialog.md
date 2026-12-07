@@ -51,13 +51,25 @@ connector's `update_signup`. Participant sign-up requests can send
 ## Show responses on the invitation
 
 In the signup's **Settings**, enable **Show response table on the invitation**
-and choose **Save**. Anyone with the link sees **Name** and **Comments** below
-each category that has responses, without needing to sign up first. This
-includes existing responses. Enable it only if those participants agreed to
-share their names and comments. The tables do not include the email field.
+and choose **Save**. People may choose to show their name and comment publicly
+when signing up. The box starts unchecked, and signing up does not require it.
+Anyone with the link can see responses whose participants opted in. Older
+responses remain private. The tables do not include the email field.
 If you set a note label in **Customize response dialog**, the table uses it
 instead of **Comments**. For example, use **Name of dish / Allergens**.
 
 This setting is off by default and is available to workspace owners and admins.
 While it is on, the table replaces the member-only note list. Turning it off
 hides the tables.
+Changing a name or comment, or moving to another slot, makes that response
+private unless the participant explicitly agrees again. Public display consent
+is separate from sharing a note with confirmed participants.
+
+The public signup API exposes `settings.showResponseTable` and
+`settings.responseDialog`. Sign-up and edit requests can send
+`publicDisplayConsent: true` to opt in while the table is enabled. Missing
+consent never opts a response in. An edit can send `false` to withdraw it.
+
+When upgrading to migration `0018`, stop traffic to every old web instance
+before reopening invitations. Older app versions do not check consent, even
+after the migration. Do not roll back to an older app with the table enabled.

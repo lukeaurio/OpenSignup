@@ -84,7 +84,7 @@ export async function runTool(
       }),
     );
   }
-  const parsed = def.inputSchema.safeParse(args);
+  const parsed = def.inputSchema.safeParse(args, { reportInput: true });
   if (!parsed.success) {
     return fail(fromZodError(parsed.error, def.inputReasons));
   }

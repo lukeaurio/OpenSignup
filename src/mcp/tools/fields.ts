@@ -20,14 +20,18 @@ import { FIELD_CONFIGS_GUIDE, FIELD_GUIDE } from './guides';
  * report a success. The message is the refusal for any key it doesn't know,
  * so it names what the tool takes rather than guessing which key was wrong.
  */
-const AddFieldSchema = DraftFieldSchema.extend({
-  signupId: z.string(),
-  beforeFieldId: z
-    .string()
-    .optional()
-    .describe('Put the new field in front of this field. Leave out to add it at the end.'),
-}).strict(
-  'add_field takes signupId, ref, label, fieldType, choices and beforeFieldId. To place the field, pass beforeFieldId.',
+const AddFieldSchema = z.strictObject(
+  DraftFieldSchema.extend({
+    signupId: z.string(),
+    beforeFieldId: z
+      .string()
+      .optional()
+      .describe('Put the new field in front of this field. Leave out to add it at the end.'),
+  }).shape,
+  {
+    error:
+      'add_field takes signupId, ref, label, fieldType, choices and beforeFieldId. To place the field, pass beforeFieldId.',
+  },
 );
 
 export const addFieldTool = defineTool({
@@ -55,9 +59,10 @@ export const addFieldTool = defineTool({
  * field's number set on its own can tie with another's. The Build tab sends the
  * whole order to `reorderFields`, and an assistant gets reorder_fields for it.
  */
-const UpdateFieldSchema = SlotFieldUpdateInputSchema.omit({ sortOrder: true })
-  .extend({ fieldId: z.string() })
-  .strict('update_field takes label, fieldType and config. To reorder, call reorder_fields.');
+const UpdateFieldSchema = z.strictObject(
+  SlotFieldUpdateInputSchema.omit({ sortOrder: true }).extend({ fieldId: z.string() }).shape,
+  { error: 'update_field takes label, fieldType and config. To reorder, call reorder_fields.' },
+);
 
 export const updateFieldTool = defineTool({
   name: 'update_field',

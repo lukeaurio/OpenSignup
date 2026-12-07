@@ -11,6 +11,7 @@ import { recordActivityBestEffort } from '@/lib/activity';
 import { getEnv } from '@/lib/env';
 import { normalizeEmail } from '@/schemas/common';
 import { SignupAdapter } from './adapter';
+import { organizerEmailAllowed } from './organizer-access';
 import { buildOAuthProviders } from './oauth-providers';
 import { canonicalizeMagicLinkUrl, buildConfirmationUrl } from './magic-link-url';
 import { extractEmailDomain } from './email-domain';
@@ -109,6 +110,19 @@ function buildConfig(): NextAuthConfig {
       error: '/login',
     },
     callbacks: {
+      async signIn({ user, account, profile }) {
+        if (!organizerEmailAllowed(user.email)) return false;
+        if (!getEnv().SINGLE_ADMIN_MODE) return true;
+
+        // For a linked Google login, Auth.js passes the stored user above, not
+        // the email Google just verified. Both must match the configured email.
+        return (
+          account?.type === 'email' ||
+          (account?.provider === 'google' &&
+            profile?.email_verified === true &&
+            organizerEmailAllowed(profile.email))
+        );
+      },
       async session({ session, user }) {
         if (session.user && user) {
           session.user.id = user.id;

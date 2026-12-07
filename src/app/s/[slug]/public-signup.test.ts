@@ -73,7 +73,14 @@ describe('toPublicSignup', () => {
       ].sort(),
     );
     expect(Object.keys(pub.settings).sort()).toEqual(
-      ['groupByFieldRefs', 'locale', 'requireEmail', 'sendReminders'].sort(),
+      [
+        'groupByFieldRefs',
+        'locale',
+        'requireEmail',
+        'sendReminders',
+        'showResponseTable',
+        'responseDialog',
+      ].sort(),
     );
   });
 
@@ -98,12 +105,16 @@ describe('toPublicSignup', () => {
       sendReminders: true,
       groupByFieldRefs: ['date'],
       locale: 'en',
+      showResponseTable: false,
+      responseDialog: {},
     });
     expect(toPublicSignup({ ...ROW, settings: {} }, 'en').settings).toEqual({
       requireEmail: true,
       sendReminders: true,
       groupByFieldRefs: [],
       locale: 'en',
+      showResponseTable: false,
+      responseDialog: {},
     });
   });
 

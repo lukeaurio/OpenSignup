@@ -136,6 +136,7 @@ export default async function CommitmentEditPage({ params, searchParams }: PageP
           initialQuantity={c.quantity}
           maxQuantity={maxQuantity}
           showResponseTable={c.showResponseTable}
+          initialPublicDisplayConsent={c.publicDisplayConsent}
         />
       </ClientMessages>
     </main>

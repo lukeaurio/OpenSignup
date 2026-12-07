@@ -80,8 +80,32 @@ running migrations, especially when reusing existing settings.
 
 Use `signup build` for the production build plus bundle budgets, and
 `signup check` for lint, formatting, types, unused-code and unit checks.
-Database tests still use `pnpm test:db` after starting Postgres and migrating.
 `signup compose down` stops local Postgres without deleting its volume.
+
+### Database and browser tests
+
+Use a separate, disposable PostgreSQL database, never the app database. Its
+name must end in `_test` and differ from every `DATABASE_URL` in your shell and
+environment files, even if the host or user differs. Create it separately;
+the normal development database is not suitable. Set `TEST_DATABASE_URL` in
+your shell, not an env file. Database URLs with query parameters and PostgreSQL
+connection override variables such as `PGHOST` are not supported.
+
+```bash
+export TEST_DATABASE_URL='postgres://signup:password@localhost:5433/signup_test'
+DATABASE_URL="$TEST_DATABASE_URL" pnpm db:migrate
+pnpm test:db
+NEXT_PUBLIC_APP_URL=http://localhost:3100 pnpm build
+pnpm test:e2e --project=chromium
+```
+
+Check the URL carefully before migrating: the migration command is not a test
+command and does not perform the test safety checks. Tests create and delete
+data in the disposable database. Browser tests start their own production
+server on `localhost:3100`; stop anything using that port first. They never
+reuse the development server, and `E2E_BASE_URL` is not supported. The same
+setup applies to `pnpm help:screenshots` and `pnpm translation:screenshots`.
+Tests use a disposable auth secret and console email, with single-admin mode off.
 
 For the full container stack, first configure `.env` as described below, then
 run `signup docker up --build -d`. `signup docker logs -f` and
@@ -165,7 +189,7 @@ The easiest way to run your own OpenSignup is Docker Compose. It runs the web ap
    GIT_COMMIT_SHA=$(git rev-parse HEAD) docker compose -f docker-compose.prod.yml up -d --build
    ```
 
-The site runs on port 3000. To use a different port, set `PORT` in `.env`. If people open the site on that port, put the port in `AUTH_URL` and `NEXT_PUBLIC_APP_URL` too. Compose does not set up HTTPS, so for a public site put a reverse proxy (for example Caddy or nginx) in front of it.
+The site listens on `127.0.0.1:3000` by default. To use a different port, set `PORT` in `.env`. If people open the site on that port, put the port in `AUTH_URL` and `NEXT_PUBLIC_APP_URL` too. Compose does not set up HTTPS, so for a public site put a reverse proxy (for example Caddy or nginx) on the same host in front of it. If the proxy must connect over a network, set `WEB_BIND_ADDRESS` to the host IP it reaches, such as `0.0.0.0` for all IPv4 interfaces. This exposes plain HTTP on that address; restrict access with firewall rules and terminate HTTPS at the proxy.
 
 When you change `.env`, run the same command again. Values that start with `NEXT_PUBLIC_` are built into the app, and `--build` picks up the new ones.
 
@@ -178,10 +202,27 @@ These are off until you set them:
 - **Sign in with Google**, as well as by email link: set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. `.env.example` says how to get them.
 - **AI drafting**: an organizer describes their signup in their own words and gets a draft to edit. Set `LLM_BASE_URL` and `LLM_MODEL`, and `LLM_API_KEY` if your provider needs one. Any OpenAI-compatible service works, including Ollama.
 
+### Run with one administrator
+
+To let only one organizer use the instance, add this to your deployment's environment (`.env` for Compose):
+
+```dotenv
+SINGLE_ADMIN_MODE=true
+SINGLE_ADMIN_EMAIL=owner@example.com
+```
+
+Use an email address you control. On an existing instance, choose the address that already owns your signups. Other organizers cannot sign in or use existing sessions or connected apps while the mode is on. Their data stays in place; ownership does not transfer. Participants can still respond to invitations without an account.
+
+For a custom image, `--build-arg SINGLE_ADMIN_MODE=true` enables the mode by default. Supply the email at runtime, not in the image. With a prebuilt image or a source install, set both variables at runtime. To return to multi-organizer mode, set `SINGLE_ADMIN_MODE=false` and clear `SINGLE_ADMIN_EMAIL`.
+
+This flag controls organizer access, not network access. Production Compose does not publish a Postgres port; only the app's HTTP port is published. For your own Postgres, use a private address reachable by the app and keep its port off the public internet.
+
 ### If something goes wrong
 
 - To see what happened, read the logs: `docker compose -f docker-compose.prod.yml logs migrate web worker`.
 - If the logs say `password authentication failed`, the database still has the password it first started with. Put that password back in `POSTGRES_PASSWORD`. On a new install with no data to keep, you can instead start again with an empty database: `docker compose -f docker-compose.prod.yml down -v`. This deletes all data.
+- Migration `0001` stops if the old `slots` or `slot_groups` tables contain records: it cannot preserve their old fields. Keep a backup and arrange a manual data migration before upgrading; do not delete those records to bypass the check. Run migrations in a transaction, as `pnpm db:migrate` does.
+- The organizer email migration stops if two accounts have the same lowercase email. Back up the database and resolve the accounts manually before retrying; it never merges them automatically. A later migration repeats the lowercase update for installations that skipped `0002`.
 
 ### Other ways to run it
 

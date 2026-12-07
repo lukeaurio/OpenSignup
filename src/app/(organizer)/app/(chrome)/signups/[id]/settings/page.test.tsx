@@ -208,7 +208,9 @@ describe('Settings tab: sharing response notes', () => {
     expect(input.form?.elements.namedItem('shareResponseNotesShown')).toHaveValue('false');
     const table = screen.getByRole('checkbox', { name: 'Show response table on the invitation' });
     expect(table).not.toBeChecked();
-    expect(table).toHaveAccessibleDescription(/including ones already submitted/);
+    expect(table).toHaveAccessibleDescription(
+      /Responses stay private unless the participant opts in/,
+    );
   });
 
   it('shows the saved choice', async () => {

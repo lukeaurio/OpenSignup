@@ -7,8 +7,7 @@ import {
   type StandardSchemaWithJSON,
   type ToolAnnotations,
 } from '@modelcontextprotocol/server';
-import type { z } from 'zod';
-import { zodToJsonSchema } from 'zod-to-json-schema';
+import { z } from 'zod';
 import type { ServiceError, ZodIssueReasons } from '@/lib/errors';
 import type { Result } from '@/lib/result';
 import type { Scope } from '@/oauth/scopes';
@@ -49,7 +48,7 @@ export interface ToolDefinition<S extends z.ZodTypeAny = z.ZodTypeAny> {
    * plain updates that the organizer asked for in the first place.
    */
   askFirst?: true;
-  /** zod 3. Arguments are camelCase and reuse the REST input schemas. */
+  /** Arguments are camelCase and reuse the REST input schemas. */
   inputSchema: S;
   /**
    * The `details.reason` table the tool's service applies to the same input
@@ -73,13 +72,18 @@ export function defineTool<S extends z.ZodTypeAny>(def: ToolDefinition<S>): Tool
 }
 
 /**
- * zod 3 → JSON Schema for `tools/list`. `$refStrategy: 'none'` inlines
- * every reused sub-schema (clients do not resolve JSON pointers); `$schema`
- * is dropped because the SDK advertises its own dialect.
+ * Input JSON Schema for `tools/list`, with reused schemas inlined.
+ * `$schema` is dropped because the SDK advertises its own dialect.
  */
 export function toJsonSchema(schema: z.ZodTypeAny): JsonSchemaType {
-  const { $schema: _dialect, ...rest } = zodToJsonSchema(schema, {
-    $refStrategy: 'none',
+  const { $schema: _dialect, ...rest } = z.toJSONSchema(schema, {
+    io: 'input',
+    target: 'draft-7',
+    override: ({ zodSchema, jsonSchema }) => {
+      if (zodSchema._zod.def.type === 'object' && jsonSchema.additionalProperties === undefined) {
+        jsonSchema.additionalProperties = false;
+      }
+    },
   }) as Record<string, unknown>;
   return rest as JsonSchemaType;
 }

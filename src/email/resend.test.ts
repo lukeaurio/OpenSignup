@@ -52,4 +52,29 @@ describe('ResendTransport', () => {
     expect(body.from).toBe('Pat at Example <pat@example.com>');
     expect(body.reply_to).toBe('pat.inbox@example.com');
   });
+
+  it('sends the idempotency key as an HTTP header, not an email header', async () => {
+    const fetchMock = vi.fn(
+      async (_url: string | URL | Request, _init?: RequestInit) =>
+        new Response(JSON.stringify({ id: 'email_1' })),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    await new ResendTransport('key', 'hello@example.com').send({
+      ...message,
+      idempotencyKey: 'worker-email/example',
+    });
+    const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    expect(init.headers).toHaveProperty(
+      'Idempotency-Key',
+      expect.stringMatching(/^worker-email\/example\/[a-f0-9]{64}$/),
+    );
+    expect(JSON.parse(String(init.body))).not.toHaveProperty('idempotencyKey');
+    await new ResendTransport('key', 'hello@example.com').send({
+      ...message,
+      subject: 'Changed',
+      idempotencyKey: 'worker-email/example',
+    });
+    const changed = fetchMock.mock.calls[1]?.[1] as RequestInit;
+    expect(changed.headers).not.toEqual(init.headers);
+  });
 });

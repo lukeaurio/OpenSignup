@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CATALOG_LOCALES } from '@/i18n/config';
+import { EmailSchema } from '@/schemas/common';
 import { booleanFlag, formatIssues, requiredString } from './zod-env';
 import { LLM_TIMEOUT_DEFAULT_MS } from './magic-compose/limits';
 
@@ -13,6 +14,8 @@ const baseSchema = z.object({
   DATABASE_URL: requiredString('DATABASE_URL').min(1, 'DATABASE_URL is required'),
   AUTH_SECRET: requiredString('AUTH_SECRET').min(32, 'AUTH_SECRET must be at least 32 characters'),
   AUTH_URL: requiredString('AUTH_URL').url('AUTH_URL must be a valid URL'),
+  SINGLE_ADMIN_MODE: booleanFlag(),
+  SINGLE_ADMIN_EMAIL: EmailSchema.optional(),
   AUTH_MAGIC_LINK_MAX_AGE_MINUTES: z.coerce
     .number()
     .int()
@@ -56,6 +59,13 @@ const baseSchema = z.object({
 });
 
 const conditional = baseSchema.superRefine((env, ctx) => {
+  if (Boolean(env.SINGLE_ADMIN_MODE) !== Boolean(env.SINGLE_ADMIN_EMAIL)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['SINGLE_ADMIN_EMAIL'],
+      message: 'Set one organizer email when SINGLE_ADMIN_MODE=true; otherwise leave it unset',
+    });
+  }
   // Two settings that only work as a pair. The issue goes on the one missing.
   const together = (a: keyof typeof env, b: keyof typeof env) => {
     if (Boolean(env[a]) !== Boolean(env[b])) {

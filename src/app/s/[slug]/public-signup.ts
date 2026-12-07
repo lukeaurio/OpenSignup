@@ -162,6 +162,8 @@ export function toPublicSignup(
       sendReminders,
       groupByFieldRefs: signup.settings.groupByFieldRefs ?? [],
       locale,
+      showResponseTable: signup.settings.showResponseTable === true,
+      responseDialog: responseDialog(signup.settings.responseDialog),
     },
     fields: signup.fields.map(({ ref, label, fieldType, config }) => ({
       ref,

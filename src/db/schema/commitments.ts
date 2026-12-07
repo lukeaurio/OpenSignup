@@ -51,6 +51,7 @@ export const commitments = pgTable(
     quantity: integer('quantity').notNull().default(1),
     notes: text('notes').notNull().default(''),
     shareNote: boolean('share_note').notNull().default(false),
+    publicDisplayConsent: boolean('public_display_consent').notNull().default(false),
     /**
      * The name typed for this sign-up. One email can sign up several people
      * (a parent for two children), so a sign-up keeps its own name rather than

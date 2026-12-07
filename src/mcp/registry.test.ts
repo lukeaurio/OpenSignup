@@ -13,8 +13,18 @@ describe('toJsonSchema', () => {
     ) as Record<string, unknown>;
     expect(json.type).toBe('object');
     expect(json).not.toHaveProperty('$schema');
+    expect(json.additionalProperties).toBe(false);
     expect(JSON.stringify(json)).not.toContain('$ref');
     expect(json.required as string[]).toEqual(['signupId']);
+  });
+
+  it('advertises defaults as optional inputs, not required outputs', () => {
+    const json = toJsonSchema(z.object({ count: z.number().default(1) })) as {
+      required?: string[];
+      properties: Record<string, { default?: number }>;
+    };
+    expect(json.required ?? []).not.toContain('count');
+    expect(json.properties.count?.default).toBe(1);
   });
 
   it('inlines a sub-schema that is reused, instead of a $ref pointer clients cannot follow', () => {

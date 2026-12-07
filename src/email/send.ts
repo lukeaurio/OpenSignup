@@ -46,7 +46,7 @@ export async function sendReminder(
    * page, while this is POSTed unattended by the mail provider and must be the
    * API route that actually applies the opt-out.
    */
-  opts: { unsubscribePostUrl: string },
+  opts: { unsubscribePostUrl: string; idempotencyKey?: string },
 ) {
   const { html, text } = await renderEmail(createElement(ReminderEmail, props));
   return send({
@@ -55,6 +55,7 @@ export async function sendReminder(
     html,
     text,
     headers: unsubscribeHeaders(opts.unsubscribePostUrl),
+    idempotencyKey: opts.idempotencyKey,
   });
 }
 
@@ -62,7 +63,7 @@ export async function sendReminder(
 export async function sendSlotChanged(
   to: string,
   props: SlotChangedEmailProps,
-  opts: { unsubscribePostUrl: string },
+  opts: { unsubscribePostUrl: string; idempotencyKey?: string },
 ) {
   const { html, text } = await renderEmail(createElement(SlotChangedEmail, props));
   return send({
@@ -71,5 +72,6 @@ export async function sendSlotChanged(
     html,
     text,
     headers: unsubscribeHeaders(opts.unsubscribePostUrl),
+    idempotencyKey: opts.idempotencyKey,
   });
 }

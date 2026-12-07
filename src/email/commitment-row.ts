@@ -5,7 +5,7 @@
  * emails share.
  */
 import { and, eq, type SQL } from 'drizzle-orm';
-import type { Db } from '@/db/client';
+import type { Queryable } from '@/db/client';
 import { commitments } from '@/db/schema/commitments';
 import { participants } from '@/db/schema/participants';
 import { signups } from '@/db/schema/signups';
@@ -24,7 +24,7 @@ import { listFieldsForSignup } from '@/services/slot-fields';
  * made under (`commitmentName`), or undefined when there is no such commitment
  * or it fails `where`, a condition over those four tables.
  */
-export async function loadCommitmentRow(db: Db, commitmentId: string, where?: SQL) {
+export async function loadCommitmentRow(db: Queryable, commitmentId: string, where?: SQL) {
   const [row] = await joinCommitmentTables(
     db
       .select({
@@ -54,7 +54,7 @@ export type CommitmentRow = NonNullable<Awaited<ReturnType<typeof loadCommitment
  * field of the slot, what they wrote and how many spots they took, and the
  * link that changes or cancels it.
  */
-export async function commitmentEmailProps(db: Db, row: CommitmentRow, editToken: string) {
+export async function commitmentEmailProps(db: Queryable, row: CommitmentRow, editToken: string) {
   const locale = localeOfSignup(row.signup.settings.locale);
   return {
     locale,
@@ -74,7 +74,7 @@ export async function commitmentEmailProps(db: Db, row: CommitmentRow, editToken
  * never appears here.
  */
 async function slotText(
-  db: Db,
+  db: Queryable,
   signupId: string,
   values: unknown,
   locale: CatalogLocale,

@@ -22,6 +22,7 @@ interface EditFormProps {
    */
   maxQuantity: number | null;
   showResponseTable?: boolean;
+  initialPublicDisplayConsent?: boolean;
 }
 
 export default function EditForm({
@@ -32,6 +33,7 @@ export default function EditForm({
   initialQuantity,
   maxQuantity,
   showResponseTable,
+  initialPublicDisplayConsent = false,
 }: EditFormProps) {
   const router = useRouter();
   const t = useTranslations('participant.editForm');
@@ -80,6 +82,9 @@ export default function EditForm({
       // are refused.
       name: String(data.get('name') ?? '').trim(),
       notes: String(data.get('notes') ?? ''),
+      ...(showResponseTable
+        ? { publicDisplayConsent: data.get('publicDisplayConsent') === 'on' }
+        : {}),
       // With no quantity field, send none, so saving a name or notes change
       // leaves the quantity exactly as it is.
       ...(quantity === null ? {} : { quantity: Number(quantity) }),
@@ -162,6 +167,14 @@ export default function EditForm({
   return (
     <form
       onSubmit={handleSave}
+      onChange={(event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return;
+        if (target.name === 'name' || target.name === 'notes') {
+          const consent = event.currentTarget.elements.namedItem('publicDisplayConsent');
+          if (consent instanceof HTMLInputElement) consent.checked = false;
+        }
+      }}
       className="space-y-5 rounded-xl border border-surface-sunk bg-white p-6"
     >
       {showSpotsMax ? (
@@ -170,7 +183,14 @@ export default function EditForm({
         </p>
       ) : null}
       {showResponseTable ? (
-        <p className="text-sm text-ink-muted">{tFields('publicResponseNotice')}</p>
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            name="publicDisplayConsent"
+            defaultChecked={initialPublicDisplayConsent}
+          />
+          {tFields('publicResponseNotice')}
+        </label>
       ) : null}
       <Field label={tFields('name')} type="text" name="name" required defaultValue={initialName} />
       <NotesAndSpots

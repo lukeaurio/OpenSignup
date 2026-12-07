@@ -43,8 +43,8 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
     const token = await authorizeTokenOp(db, req);
     const result = await getOwnCommitment(db, id, token);
     if (!result.ok) return fail(result.error);
-    // The signup's language and table setting are for the edit page only.
-    const { signupLocale: _locale, showResponseTable: _table, ...commitment } = result.value;
+    // The signup's language is for the edit page only.
+    const { signupLocale: _locale, ...commitment } = result.value;
     return ok(commitment);
   });
 }

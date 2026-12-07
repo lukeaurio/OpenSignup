@@ -17,7 +17,14 @@ import {
 } from './notify-rules';
 import { getBoss, type SlotChangeSendPayload } from './queue';
 import { QUEUES } from './queue-names';
-import { loadDueRow, sendWorkerEmail, workerEmailParts } from './worker-email';
+import { reminderDueForCommitment } from './reminders';
+import {
+  loadDueRow,
+  sendWorkerEmail,
+  withCommitmentEmailLock,
+  workerEmailKey,
+  workerEmailParts,
+} from './worker-email';
 
 /**
  * Moves older than this are not looked for. An email about a slot that moved
@@ -117,24 +124,27 @@ export async function dispatchSlotChanges(): Promise<{ enqueued: number }> {
 }
 
 export async function sendSlotChangeJob(payload: SlotChangeSendPayload): Promise<void> {
-  const db = getDb();
-  // The scan's rules asked again, and the only send guard: a second job for
-  // the same commitment finds the slot.change_sent row the first one recorded
-  // and its time the slot's own. A check, not a lock, so it holds while the
-  // instance runs one worker, as for reminders.
-  const due = await loadDueRow(db, payload.commitmentId, slotChangeDueRules, {
-    notFound: 'commitment not found for slot change',
-    notDue: 'slot-change email no longer due; skipping',
-  });
-  if (!due) return;
-  const { row, to, slotAt } = due;
+  await withCommitmentEmailLock(getDb(), payload.commitmentId, async (db) => {
+    // Re-read after taking the shared lock: a reminder may have told them already.
+    const due = await loadDueRow(db, payload.commitmentId, slotChangeDueRules, {
+      notFound: 'commitment not found for slot change',
+      notDue: 'slot-change email no longer due; skipping',
+    });
+    if (!due) return;
+    const { row, to, slotAt } = due;
 
-  const { props, unsubscribePostUrl } = await workerEmailParts(db, row);
-  await sendWorkerEmail(
-    db,
-    row,
-    slotAt,
-    { sent: 'slot.change_sent', refused: 'slot.change_refused' },
-    () => sendSlotChanged(to, props, { unsubscribePostUrl }),
-  );
+    // Prefer the reminder when both are due: it can also say the time changed.
+    // A transient reminder failure leaves it due, so change emails wait for its retry.
+    if (await reminderDueForCommitment(db, payload.commitmentId)) return;
+
+    const { props, unsubscribePostUrl } = await workerEmailParts(db, row);
+    const idempotencyKey = await workerEmailKey(db, row, slotAt, 'slot-change');
+    await sendWorkerEmail(
+      db,
+      row,
+      slotAt,
+      { sent: 'slot.change_sent', refused: 'slot.change_refused' },
+      () => sendSlotChanged(to, props, { unsubscribePostUrl, idempotencyKey }),
+    );
+  });
 }

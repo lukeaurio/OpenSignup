@@ -293,17 +293,39 @@ describe('shared response notes (db)', () => {
       name: 'Pat',
       email: 'table-first@example.test',
       notes: 'Soup',
+      publicDisplayConsent: true,
     });
     const second = await commitToSlot(fx.db, slotId, {
       name: 'Sam',
       email: 'table-second@example.test',
     });
     if (!first.ok || !second.ok) throw new Error('Could not sign up');
+    // A response predating the name snapshot column still needs a stable name
+    // when its participant opts in through the edit endpoint.
+    await fx.db
+      .update(commitments)
+      .set({ name: null })
+      .where(eq(commitments.id, first.value.commitment.id));
     expect(await listPublicResponses(fx.db, signupId)).toEqual([]);
     await fx.db
       .update(signups)
       .set({ settings: { showResponseTable: true } })
       .where(eq(signups.id, signupId));
+    expect(await listPublicResponses(fx.db, signupId)).toEqual([]);
+    expect(
+      (
+        await updateOwnCommitment(fx.db, first.value.commitment.id, first.value.editToken, {
+          publicDisplayConsent: true,
+        })
+      ).ok,
+    ).toBe(true);
+    expect(
+      (
+        await updateOwnCommitment(fx.db, second.value.commitment.id, second.value.editToken, {
+          publicDisplayConsent: true,
+        })
+      ).ok,
+    ).toBe(true);
     await fx.db
       .update(participants)
       .set({ name: 'Latest name' })
@@ -312,12 +334,62 @@ describe('shared response notes (db)', () => {
       { slotId, name: 'Pat', comment: 'Soup' },
       { slotId, name: 'Sam', comment: '' },
     ]);
+    expect(
+      (
+        await updateOwnCommitment(fx.db, first.value.commitment.id, first.value.editToken, {
+          notes: 'Salad',
+        })
+      ).ok,
+    ).toBe(true);
+    expect(await listPublicResponses(fx.db, signupId)).toEqual([
+      { slotId, name: 'Sam', comment: '' },
+    ]);
+    expect(
+      (
+        await updateOwnCommitment(fx.db, first.value.commitment.id, first.value.editToken, {
+          name: 'Pat Changed',
+          publicDisplayConsent: true,
+        })
+      ).ok,
+    ).toBe(true);
+    expect(await listPublicResponses(fx.db, signupId)).toEqual([
+      { slotId, name: 'Pat Changed', comment: 'Salad' },
+      { slotId, name: 'Sam', comment: '' },
+    ]);
     expect((await removeCommitment(fx.db, fx.actor, first.value.commitment.id, signupId)).ok).toBe(
       true,
     );
     expect(await listPublicResponses(fx.db, signupId)).toEqual([
       { slotId, name: 'Sam', comment: '' },
     ]);
+  });
+
+  it('does not carry public consent to a moved response without fresh consent', async () => {
+    const { signupId, slotId } = await makeOpenSignupWithSlot(fx, 'Public move');
+    const second = await addSlot(fx.db, fx.actor, signupId, { values: {}, capacity: 5 });
+    if (!second.ok) throw new Error(second.error.message);
+    await fx.db
+      .update(signups)
+      .set({ settings: { showResponseTable: true } })
+      .where(eq(signups.id, signupId));
+    const first = await commitToSlot(fx.db, slotId, {
+      name: 'Pat',
+      email: 'public-move@example.test',
+      notes: 'Soup',
+      publicDisplayConsent: true,
+    });
+    if (!first.ok) throw new Error(first.error.message);
+    expect(await listPublicResponses(fx.db, signupId)).toHaveLength(1);
+    const moved = await updateOwnCommitment(
+      fx.db,
+      first.value.commitment.id,
+      first.value.editToken,
+      {
+        swapToSlotId: second.value.id,
+      },
+    );
+    expect(moved.ok).toBe(true);
+    expect(await listPublicResponses(fx.db, signupId)).toEqual([]);
   });
 });
 

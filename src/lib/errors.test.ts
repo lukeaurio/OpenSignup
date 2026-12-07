@@ -43,7 +43,7 @@ describe('fromZodError', () => {
   });
 
   it('builds LLM-friendly error with field/received/expected/suggestion', () => {
-    const parsed = schema.safeParse({ name: 123, count: -1 });
+    const parsed = schema.safeParse({ name: 123, count: -1 }, { reportInput: true });
     expect(parsed.success).toBe(false);
     if (parsed.success) return;
     const err = fromZodError(parsed.error);
@@ -53,6 +53,17 @@ describe('fromZodError', () => {
     expect(err.received).toBe('number');
     expect(err.suggestion).toBeDefined();
     expect(err.details).toBeUndefined();
+  });
+
+  it('reports the received type without exposing the input', () => {
+    const parsed = schema.safeParse(
+      { name: 'Pat', count: { confidential: 'participant data' } },
+      { reportInput: true },
+    );
+    if (parsed.success) throw new Error('expected a parse failure');
+    const error = fromZodError(parsed.error);
+    expect(error).toMatchObject({ field: 'count', expected: 'number', received: 'object' });
+    expect(JSON.stringify(errorEnvelope(error))).not.toContain('participant data');
   });
 
   describe('with a table of reasons', () => {

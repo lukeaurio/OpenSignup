@@ -1,11 +1,18 @@
 import { defineConfig } from 'vitest/config';
-import { config as loadEnv } from 'dotenv';
 import path from 'node:path';
-
-loadEnv({ path: '.env.local' });
-loadEnv({ path: '.env' });
+import { configureTestDatabase, testEnvironment } from './tests/config/test-database';
 
 export default defineConfig({
+  // Validate when Vite starts the runner, not when Knip reads this config.
+  plugins: [
+    {
+      name: 'disposable-test-database',
+      config() {
+        const databaseUrl = configureTestDatabase();
+        return { test: { env: { ...testEnvironment, DATABASE_URL: databaseUrl } } };
+      },
+    },
+  ],
   // The unit config gets the automatic JSX runtime from @vitejs/plugin-react;
   // this one has no plugins, so without this any test that reaches an email
   // template fails with `React is not defined` — tsconfig.json sets

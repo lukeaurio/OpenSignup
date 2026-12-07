@@ -1,3 +1,12 @@
+-- This guard must run here, including when 0000 and 0001 run together.
+DO $$
+BEGIN
+	LOCK TABLE "slots", "slot_groups" IN ACCESS EXCLUSIVE MODE;
+	IF EXISTS (SELECT 1 FROM "slots") OR EXISTS (SELECT 1 FROM "slot_groups") THEN
+		RAISE EXCEPTION 'Migration 0001 would discard legacy slot or group data. Restore a backup and arrange a manual data migration before upgrading.';
+	END IF;
+END $$;
+--> statement-breakpoint
 CREATE TABLE "slot_fields" (
 	"id" text PRIMARY KEY NOT NULL,
 	"signup_id" text NOT NULL,

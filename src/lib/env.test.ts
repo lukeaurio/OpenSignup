@@ -141,7 +141,7 @@ describe('parseEnv', () => {
     expect(() => parseEnv({ ...base, SMTP_USER: 'user' })).not.toThrow();
   });
 
-  // Both go through booleanFlag in ./zod-env.
+  // These go through booleanFlag in ./zod-env.
   describe.each(['SMTP_SECURE', 'SMTP_REQUIRE_TLS', 'EMBEDS_ENABLED'] as const)('%s', (key) => {
     it.each([
       ['true', true],
@@ -157,6 +157,37 @@ describe('parseEnv', () => {
     it('rejects a value that is neither true nor false', () => {
       // A typo such as "no" must not quietly pick either behaviour.
       expect(() => parseEnv({ ...smtpBase, [key]: 'no' })).toThrow(new RegExp(`- ${key}: `));
+    });
+  });
+
+  describe('single-admin mode', () => {
+    it('defaults to unrestricted and normalizes the configured email when enabled', () => {
+      expect(parseEnv(base).SINGLE_ADMIN_MODE).toBeUndefined();
+      const env = parseEnv({
+        ...base,
+        SINGLE_ADMIN_MODE: 'true',
+        SINGLE_ADMIN_EMAIL: ' Owner@Example.com ',
+      });
+      expect(env.SINGLE_ADMIN_MODE).toBe(true);
+      expect(env.SINGLE_ADMIN_EMAIL).toBe('owner@example.com');
+    });
+
+    it.each([undefined, ' ', 'not-an-email', 'a@example.com,b@example.com'])(
+      'refuses to enable without one valid email: %j',
+      (email) => {
+        expect(() =>
+          parseEnv({ ...base, SINGLE_ADMIN_MODE: 'true', SINGLE_ADMIN_EMAIL: email }),
+        ).toThrow(/- SINGLE_ADMIN_EMAIL: /);
+      },
+    );
+
+    it('rejects partial and mistyped configuration', () => {
+      expect(() => parseEnv({ ...base, SINGLE_ADMIN_EMAIL: 'owner@example.com' })).toThrow(
+        /- SINGLE_ADMIN_EMAIL: /,
+      );
+      expect(() => parseEnv({ ...base, SINGLE_ADMIN_MODE: 'yes' })).toThrow(
+        /- SINGLE_ADMIN_MODE: /,
+      );
     });
   });
 

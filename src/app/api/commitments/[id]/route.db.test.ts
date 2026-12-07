@@ -218,7 +218,14 @@ describe('/api/commitments/[id] (db)', () => {
     const payload = await res.json();
     expect(payload.data).not.toHaveProperty('settings');
     expect(Object.keys(payload.data).sort()).toEqual(
-      [...PUBLIC_COMMITMENT_FIELDS, 'participantName', 'participantEmail', 'signupSlug'].sort(),
+      [
+        ...PUBLIC_COMMITMENT_FIELDS,
+        'participantName',
+        'participantEmail',
+        'signupSlug',
+        'showResponseTable',
+        'publicDisplayConsent',
+      ].sort(),
     );
     // Nowhere, nested or not, by key or by value.
     expect(JSON.stringify(payload)).not.toMatch(

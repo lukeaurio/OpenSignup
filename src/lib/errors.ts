@@ -1,4 +1,4 @@
-import { ZodError, type ZodIssueCode } from 'zod';
+import { ZodError, type z } from 'zod';
 import { err, type Result } from './result';
 
 export type ErrorCode =
@@ -164,7 +164,7 @@ export function serviceError(
  * describes and handed to `fromZodError` by the service that parses with it.
  */
 export type ZodIssueReasons = Readonly<
-  Record<string, Readonly<Partial<Record<ZodIssueCode, ErrorReason>>>>
+  Record<string, Readonly<Partial<Record<z.core.$ZodIssue['code'], ErrorReason>>>>
 >;
 
 /**
@@ -177,13 +177,42 @@ export type ZodIssueReasons = Readonly<
 export function fromZodError(error: ZodError, reasons?: ZodIssueReasons): ServiceError {
   const first = error.issues[0];
   const field = first?.path.join('.') || undefined;
-  const received = first && 'received' in first ? (first.received as unknown) : undefined;
-  const expected =
-    first && 'expected' in first ? String((first as { expected: unknown }).expected) : undefined;
+  const input = first && 'input' in first ? first.input : undefined;
+  const isFloat = first?.code === 'invalid_type' && first.expected === 'int';
+  const received = isFloat
+    ? 'float'
+    : first?.code === 'invalid_type' && first && 'input' in first
+      ? input === null
+        ? 'null'
+        : Array.isArray(input)
+          ? 'array'
+          : typeof input
+      : undefined;
+  const expected = isFloat
+    ? 'integer'
+    : first && 'expected' in first
+      ? String(first.expected)
+      : undefined;
   const reason = first && field !== undefined ? reasons?.[field]?.[first.code] : undefined;
   return {
     code: 'invalid_input',
-    message: first?.message ?? 'invalid input',
+    message: isFloat
+      ? 'Expected integer, received float'
+      : first?.code === 'invalid_format' &&
+          first.format === 'email' &&
+          first.message === 'Invalid email address'
+        ? 'Invalid email'
+        : first?.code === 'too_big' &&
+            first.origin === 'number' &&
+            first.inclusive &&
+            first.message === `Too big: expected number to be <=${first.maximum}`
+          ? `Number must be less than or equal to ${first.maximum}`
+          : first?.code === 'too_big' &&
+              first.origin === 'string' &&
+              first.inclusive &&
+              first.message === `Too big: expected string to have <=${first.maximum} characters`
+            ? `String must contain at most ${first.maximum} character(s)`
+            : (first?.message ?? 'invalid input'),
     ...(field !== undefined ? { field } : {}),
     ...(received !== undefined ? { received } : {}),
     ...(expected !== undefined ? { expected } : {}),

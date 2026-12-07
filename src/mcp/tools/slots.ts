@@ -29,9 +29,12 @@ import { SLOT_VALUE_FORMATS, SLOT_VALUES_GUIDE } from './guides';
  * Strict, so a sortOrder from an assistant that remembers the old input is
  * refused: dropping it would put the slot last and report a success.
  */
-const SlotRowSchema = SlotBulkRowSchema.omit({ sortOrder: true })
-  .extend({ capacity: SlotCreateInputSchema.shape.capacity })
-  .strict('A row takes values and capacity only. To place rows, pass beforeSlotId.');
+const SlotRowSchema = z.strictObject(
+  SlotBulkRowSchema.omit({ sortOrder: true }).extend({
+    capacity: SlotCreateInputSchema.shape.capacity,
+  }).shape,
+  { error: 'A row takes values and capacity only. To place rows, pass beforeSlotId.' },
+);
 
 export const addSlotsTool = defineTool({
   name: 'add_slots',
@@ -59,9 +62,10 @@ export const addSlotsTool = defineTool({
  * tie with another's. The browser sends both halves of a swap; an assistant
  * sent one, so it gets reorder_slots, which takes the whole order.
  */
-const SlotUpdateSchema = SlotUpdateInputSchema.omit({ sortOrder: true })
-  .extend({ slotId: z.string() })
-  .strict('update_slot takes values, capacity and status. To reorder, call reorder_slots.');
+const SlotUpdateSchema = z.strictObject(
+  SlotUpdateInputSchema.omit({ sortOrder: true }).extend({ slotId: z.string() }).shape,
+  { error: 'update_slot takes values, capacity and status. To reorder, call reorder_slots.' },
+);
 
 export const updateSlotTool = defineTool({
   name: 'update_slot',
@@ -79,9 +83,9 @@ export const updateSlotTool = defineTool({
 });
 
 /** update_slot's input for each slot, strict for the same reason. */
-const SlotUpdateRowToolSchema = SlotUpdateRowSchema.strict(
-  'A row takes slotId, values, capacity and status. To reorder, call reorder_slots.',
-);
+const SlotUpdateRowToolSchema = z.strictObject(SlotUpdateRowSchema.shape, {
+  error: 'A row takes slotId, values, capacity and status. To reorder, call reorder_slots.',
+});
 
 export const updateSlotsTool = defineTool({
   name: 'update_slots',

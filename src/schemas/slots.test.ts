@@ -76,6 +76,6 @@ describe.each([
   it('records at most one issue per id it takes for a body-sized array of wrong items', () => {
     const result = schema.safeParse({ [key]: Array(499_990).fill(0) });
     expect(result.error?.issues[0]).toMatchObject({ code: 'too_big', path: [key] });
-    expect(result.error?.issues.length).toBe(MAX_REORDER_IDS + 1);
+    expect(result.error?.issues.length).toBe(1);
   });
 });

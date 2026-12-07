@@ -4,6 +4,8 @@ export interface EmailMessage {
   html: string;
   text: string;
   headers?: Record<string, string>;
+  /** Provider-side retry deduplication, where supported. */
+  idempotencyKey?: string;
   /**
    * Sends this email from another address than `EMAIL_FROM`, such as a
    * support address on the same domain: an address, or `Name <address>`. It has

@@ -5,8 +5,9 @@
  * and sending it, with the activity row that records it went out or was
  * refused for good.
  */
-import type { SQL } from 'drizzle-orm';
-import type { Db } from '@/db/client';
+import { createHash } from 'node:crypto';
+import { sql, type SQL } from 'drizzle-orm';
+import type { Db, Queryable } from '@/db/client';
 import { recordActivity } from '@/lib/activity';
 import { isPermanentSendFailure } from '@/email/send-error';
 import { log } from '@/lib/log';
@@ -18,7 +19,43 @@ import {
   loadCommitmentRow,
   type CommitmentRow,
 } from '@/email/commitment-row';
-import { allOf, skipReasons } from './notify-rules';
+import { allOf, moveOfSlot, skipReasons } from './notify-rules';
+
+/** Serialize both queues without locking signup or commitment rows. Busy jobs retry. */
+export async function withCommitmentEmailLock(
+  db: Db,
+  commitmentId: string,
+  run: (db: Queryable) => Promise<void>,
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    const [lock] = await tx.execute<{ acquired: boolean }>(
+      sql`select pg_try_advisory_xact_lock(hashtextextended(${`worker-email:${commitmentId}`}, 0)) as acquired`,
+    );
+    if (!lock?.acquired) throw new Error('commitment email lock busy; retrying');
+    await run(tx);
+  });
+}
+
+/** Latest move distinguishes a later return to a previously emailed time. */
+export async function workerEmailKey(
+  db: Queryable,
+  row: CommitmentRow,
+  slotAt: Date,
+  event: string,
+) {
+  const [move] = await db.execute<{ id: string }>(sql`
+    SELECT m.id FROM activity m
+    WHERE ${moveOfSlot(sql`${row.signup.id}`, sql`${row.slot.id}`)}
+    ORDER BY m.occurred_at DESC, m.id DESC LIMIT 1
+  `);
+  const identity = JSON.stringify([
+    event,
+    row.commitment.id,
+    slotAt.toISOString(),
+    move?.id ?? null,
+  ]);
+  return `worker-email/${createHash('sha256').update(identity).digest('hex')}`;
+}
 
 /**
  * The commitment as it is now, if it still passes every rule in `rules`,
@@ -27,7 +64,7 @@ import { allOf, skipReasons } from './notify-rules';
  * `messages.notDue` with the names of the rules it fails, and returns nothing.
  */
 export async function loadDueRow(
-  db: Db,
+  db: Queryable,
   commitmentId: string,
   rules: Record<string, SQL>,
   messages: { notFound: string; notDue: string },
@@ -54,7 +91,7 @@ export async function loadDueRow(
  * language, and the one-click unsubscribe target for its headers. One opt-out
  * link serves both emails, so one unsubscribe silences both.
  */
-export async function workerEmailParts(db: Db, row: CommitmentRow) {
+export async function workerEmailParts(db: Queryable, row: CommitmentRow) {
   const optOutToken = reminderOptOutTokenFor(row.participant.id);
   return {
     props: {
@@ -83,9 +120,11 @@ type WorkerEmailEvents =
  * costs the instance its standing with its mail relay. Any other failure
  * rejects as before, and the job retries: an outage delays the email rather
  * than losing it.
+ * Resend keys expire after 24 hours. SMTP acceptance or a failed activity
+ * write can leave delivery uncertain; retrying may send a duplicate.
  */
 export async function sendWorkerEmail(
-  db: Db,
+  db: Queryable,
   row: CommitmentRow,
   slotAt: Date,
   events: WorkerEmailEvents,
@@ -107,7 +146,7 @@ export async function sendWorkerEmail(
 }
 
 async function recordWorkerEmail(
-  db: Db,
+  db: Queryable,
   row: CommitmentRow,
   eventType: WorkerEmailEvents['sent'] | WorkerEmailEvents['refused'],
   slotAt: Date,

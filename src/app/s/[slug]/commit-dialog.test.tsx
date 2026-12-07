@@ -78,6 +78,7 @@ describe('<CommitDialog /> sheet', () => {
     sendsReminder = false,
     responseDialog,
     shareResponseNotes = false,
+    showResponseTable = false,
     invite = true,
     wrapper = englishMessages(COMMIT_DIALOG_NAMESPACES),
     trigger = /^Sign up for /,
@@ -91,6 +92,7 @@ describe('<CommitDialog /> sheet', () => {
     sendsReminder?: boolean;
     responseDialog?: ResponseDialog;
     shareResponseNotes?: boolean;
+    showResponseTable?: boolean;
     /** Whether "You're in." ends with the line under Done, as the page decides. */
     invite?: boolean;
     /** What gives the sheet its messages: the page's, in English, unless a test says. */
@@ -115,6 +117,7 @@ describe('<CommitDialog /> sheet', () => {
         sendsReminder={sendsReminder}
         responseDialog={responseDialog}
         shareResponseNotes={shareResponseNotes}
+        showResponseTable={showResponseTable}
         invite={invite}
       />,
       { wrapper },
@@ -126,6 +129,16 @@ describe('<CommitDialog /> sheet', () => {
   // the suite; the 1s default left them close enough to the edge to flake on a
   // loaded machine.
   const settle = { timeout: 5000 };
+
+  it('requires a fresh opt-in after changing public content', async () => {
+    openSheet({ showResponseTable: true });
+    const consent = await screen.findByRole('checkbox', {}, settle);
+    expect(consent).not.toBeChecked();
+    fireEvent.click(consent);
+    expect(consent).toBeChecked();
+    fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Sam' } });
+    expect(consent).not.toBeChecked();
+  });
 
   it('only sends explicit sharing consent, and resets it when the sheet closes', async () => {
     Element.prototype.scrollIntoView = vi.fn();

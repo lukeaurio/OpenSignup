@@ -10,7 +10,13 @@
   "entry": [
     "{scripts/**/*.{ts,mjs},src/jobs/extensions/*.jobs.ts}",
     ".claude/skills/**/*.{js,mjs,ts}",
+    "playwright.config.ts",
+    "tests/e2e/**/*.spec.ts",
+    "tests/e2e/global-setup.ts",
   ],
+  // Playwright's config refuses to load without a disposable database URL.
+  // Scan the config and specs as source instead of executing the config.
+  "playwright": false,
   "ignore": [
     // A design reference kit, not part of the app.
     "design-system/**",

@@ -61,7 +61,7 @@
       "optional": "valfritt",
       "notesRequired": "Kommentar (obligatoriskt)",
       "required": "obligatoriskt",
-      "publicResponseNotice": "Alla som har länken till anmälningslistan kan se ditt namn och din kommentar. Skriv inget privat.",
+      "publicResponseNotice": "Jag samtycker till att mitt namn och min kommentar visas för alla som har länken till anmälningslistan.",
       "spots": "Platser"
     },
     "defaults": {
@@ -351,7 +351,7 @@
       },
       "showResponseTable": {
         "label": "Visa en tabell med anmälningar på inbjudan",
-        "help": "Alla som har länken kan se namn och kommentarer från alla aktuella anmälningar, även de som redan skickats in. Slå bara på det här om de deltagarna har gått med på att dela uppgifterna. E-postadresser visas inte."
+        "help": "Alla som har länken kan se de namn och kommentarer som deltagarna väljer att dela. Anmälningar hålls privata om deltagaren inte väljer att dela dem. Tabellen visar inte e-postadresser."
       },
       "responseDialog": {
         "title": "Dialog för anmälan",

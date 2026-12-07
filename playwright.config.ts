@@ -1,7 +1,18 @@
 import { defineConfig, devices } from '@playwright/test';
 import { UNSHIPPED_LOCALES } from './tests/e2e/helpers/unshipped-locales';
+import { configureTestDatabase, testEnvironment } from './tests/config/test-database';
 
-const baseURL = process.env.E2E_BASE_URL ?? 'http://localhost:3000';
+const databaseUrl = configureTestDatabase(false);
+if (process.env.E2E_BASE_URL || process.argv.some((arg) => arg.startsWith('--base-url'))) {
+  throw new Error(
+    'E2E_BASE_URL and --base-url are not supported; tests require an isolated server',
+  );
+}
+// Playwright sets this before reloading the config in each test worker.
+if (process.env.TEST_WORKER_INDEX !== undefined) process.env.DATABASE_URL = databaseUrl;
+const baseURL = 'http://localhost:3100';
+process.env.AUTH_URL = baseURL;
+process.env.NEXT_PUBLIC_APP_URL = baseURL;
 
 /**
  * Chromium on Linux saves a download only under a name the locale's
@@ -36,15 +47,13 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   webServer: {
-    // Production server: run `pnpm build` first. Locally an already-running
-    // `pnpm dev` on :3000 is reused instead.
-    command: 'pnpm start',
+    // Never reuse an existing server: it may point at the application database.
+    command: 'pnpm exec next start --hostname localhost --port 3100',
     // Every language with a catalog that hasn't shipped: a signup or an
     // account that stores one shows in it (`localeOfSignup` and
     // `localeOfOrganizer` in src/i18n/locale.ts), as each seeded test
     // signup does, and nothing else: it can't make a language anybody's
-    // choice. A server you start yourself for these specs needs it too: a
-    // spec that finds a seeded signup in English says which value to set.
+    // choice.
     //
     // And an AI provider that isn't there, so the server shows Magic
     // Compose (`magicComposeEnabled`) and its specs run: each one answers
@@ -52,12 +61,23 @@ export default defineConfig({
     // request reaches this address. Nothing listens on port 9, so one that
     // did would fail at once rather than hang.
     env: {
+      ...testEnvironment,
+      DATABASE_URL: databaseUrl,
+      AUTH_URL: baseURL,
+      NEXT_PUBLIC_APP_URL: baseURL,
+      OAUTH_STATIC_CLIENTS: JSON.stringify([
+        {
+          client_id: 'e2e-client',
+          client_name: 'E2E test client',
+          redirect_uris: [`${baseURL}/e2e/oauth-callback`],
+        },
+      ]),
       E2E_UNSHIPPED_LOCALES: UNSHIPPED_LOCALES,
       LLM_BASE_URL: 'http://127.0.0.1:9/v1',
       LLM_MODEL: 'e2e-no-model',
     },
     url: baseURL,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 120_000,
   },
   projects: [

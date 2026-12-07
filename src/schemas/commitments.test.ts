@@ -85,6 +85,26 @@ describe('sharing a note', () => {
   });
 });
 
+describe('public display consent', () => {
+  it('accepts only an optional boolean on creation and edit', () => {
+    for (const publicDisplayConsent of [true, false, undefined]) {
+      expect(
+        CommitmentCreateInputSchema.parse({ name: 'Pat', publicDisplayConsent })
+          .publicDisplayConsent,
+      ).toBe(publicDisplayConsent);
+      expect(CommitmentUpdateInputSchema.parse({ publicDisplayConsent }).publicDisplayConsent).toBe(
+        publicDisplayConsent,
+      );
+    }
+    expect(
+      CommitmentCreateInputSchema.safeParse({ name: 'Pat', publicDisplayConsent: 'true' }).success,
+    ).toBe(false);
+    expect(CommitmentUpdateInputSchema.safeParse({ publicDisplayConsent: 'true' }).success).toBe(
+      false,
+    );
+  });
+});
+
 describe('Commitment names', () => {
   it('refuses a name of only spaces on sign-up and on edit, on the name field', () => {
     const created = CommitmentCreateInputSchema.safeParse({ name: '   ' });
@@ -154,8 +174,8 @@ describe('COMMITMENT_INPUT_REASONS', () => {
 
   // Only signing up takes an email; the edit link can't change it.
   it.each([
-    ['not an address (invalid_string)', 'pat@localhost'],
-    ['no @ (invalid_string)', 'pat.example.com'],
+    ['not an address (invalid_format)', 'pat@localhost'],
+    ['no @ (invalid_format)', 'pat.example.com'],
     ['longer than an address can be (too_big)', `${'a'.repeat(250)}@x.test`],
   ])('names an email %s on signing up', (_label, email) => {
     const error = refusal(CommitmentCreateInputSchema, { ...base, email });

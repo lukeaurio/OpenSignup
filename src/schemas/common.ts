@@ -36,15 +36,10 @@ export const SortOrderSchema = z.number().int().nonnegative().max(MAX_INT4);
 
 /**
  * An array of at most `max` items, which never parses more than `max` of them.
- * Zod 3 parses every item even once `.max()` has failed, recording an issue for
- * each bad one, so a 1 MB body of half a million wrong items built half a million
- * issues (some 150 MB) in a single request. This records the same `too_big`
- * issue `.max()` would, first, as `.max()` does, then parses only the first `max`
- * items. The issue isn't fatal, so the checks of the objects above still run,
- * though on the cut-down array, so one that counts its items can miss what the
- * full array would have shown. The first issue is the same either way, and the
- * value is invalid, so the cut-down array never reaches a caller. The JSON Schema an MCP client sees is the inner
- * array's, `maxItems` included.
+ * Oversized inputs get a `too_big` issue before the array is cut down. The
+ * issue isn't fatal, so checks on the enclosing object still run on the
+ * cut-down value. It is invalid and never reaches a caller. MCP clients see
+ * the inner array's JSON Schema, `maxItems` included.
  */
 export function boundedArray<T extends z.ZodTypeAny>(
   item: T,
@@ -57,9 +52,9 @@ export function boundedArray<T extends z.ZodTypeAny>(
       ctx.addIssue({
         code: z.ZodIssueCode.too_big,
         maximum: max,
-        type: 'array',
+        origin: 'array',
         inclusive: true,
-        exact: false,
+        continue: true,
       });
       return value.slice(0, max);
     },

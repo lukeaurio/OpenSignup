@@ -127,6 +127,20 @@
       "when": 1796256041498,
       "tag": "0017_reconcile_commitment_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796860800000,
+      "tag": "0018_public_display_consent",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796860800001,
+      "tag": "0019_normalize_organizer_emails",
+      "breakpoints": true
     }
   ]
 }

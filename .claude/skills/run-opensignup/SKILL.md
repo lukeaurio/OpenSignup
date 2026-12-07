@@ -22,7 +22,7 @@ SQL
 su postgres -c "createdb -p 5433 -O signup signup" 2>/dev/null || echo "database signup already exists"
 ```
 
-The `signup` role owns its database and nothing else. That is enough for the migrations, `pnpm test:db` and the worker, so don't make it a superuser.
+The `signup` role owns its database and nothing else. That is enough for the migrations and the worker, so don't make it a superuser. Tests require a separate disposable database; see the README's database and browser test setup.
 
 ## Setup
 
@@ -33,12 +33,11 @@ cat >> .env.local <<'EOF'
 NEXT_PUBLIC_INSTANCE_NAME=OpenSignup (local)
 NEXT_PUBLIC_SUPPORT_EMAIL=support@example.com
 NEXT_PUBLIC_GOVERNING_LAW=your jurisdiction
-OAUTH_STATIC_CLIENTS='[{"client_id":"e2e-client","client_name":"E2E test client","redirect_uris":["http://localhost:3000/e2e/oauth-callback"]}]'
 EOF
 pnpm db:migrate
 ```
 
-`pnpm dev` runs on the untouched `.env.example`; the three `NEXT_PUBLIC_*` lines are for `pnpm build`, and `OAUTH_STATIC_CLIENTS` un-skips the OAuth e2e tests. Email goes to the server log (`EMAIL_TRANSPORT=console`).
+`pnpm dev` runs on the untouched `.env.example`; the three `NEXT_PUBLIC_*` lines are for `pnpm build`. Email goes to the server log (`EMAIL_TRANSPORT=console`). Playwright config supplies its own OAuth test client.
 
 ## Run (agent path)
 
@@ -168,19 +167,21 @@ kill -- -"$(cat /tmp/opensignup-web.pid)" -"$(cat /tmp/opensignup-worker.pid)"
 
 ## Test
 
+First set up and migrate a separate disposable test database as described in the README.
+
 ```bash
 pnpm lint && pnpm typecheck && pnpm knip && pnpm test   # 968 unit tests
-pnpm test:db                                            # 351 tests against Postgres, ~45s
+pnpm test:db                                            # requires TEST_DATABASE_URL
 ```
 
-E2E runs against a production build. Stop the dev server first (**Stop** above; the e2e config would otherwise reuse it), then use the container config, which points Playwright at the installed Chromium:
+E2E runs against a production build and starts its own server on port 3100; it never reuses the dev server. Use the container config, which points Playwright at the installed Chromium:
 
 ```bash
-pnpm build
+NEXT_PUBLIC_APP_URL=http://localhost:3100 pnpm build
 pnpm exec playwright test -c .claude/skills/run-opensignup/playwright.container.config.ts --project=chromium
 ```
 
-All 29 pass. Re-take the help pages' screenshots the same way: `HELP_SCREENSHOTS=1 pnpm exec playwright test -c .claude/skills/run-opensignup/playwright.container.config.ts tests/e2e/help --project=chromium`.
+Re-take the help pages' screenshots the same way: `HELP_SCREENSHOTS=1 pnpm exec playwright test -c .claude/skills/run-opensignup/playwright.container.config.ts tests/e2e/help --project=chromium`.
 
 ## Gotchas
 
@@ -190,7 +191,7 @@ All 29 pass. Re-take the help pages' screenshots the same way: `HELP_SCREENSHOTS
 - **`lsof -ti:3000` sees nothing in this container**, so the usual "kill the port's listener" silently leaves the server up. Use the process-group `kill` above, or `fuser -k 3000/tcp`. Never `pkill -f next`: the pattern matches your own shell and kills it.
 - **`setsid cmd & echo $!` saves the wrong PID**: setsid forks, and `$!` is a wrapper that has already exited. That's why the start lines record `$$` from inside the new group.
 - **Playwright's own Chromium isn't installed here.** The repo pins a version whose browser build is missing; `pnpm test:e2e` and `pnpm help:screenshots` fail with `Executable doesn't exist at /opt/pw-browsers/chromium_headless_shell-…`. The container config and the driver use `/opt/pw-browsers/chromium`. Don't run `playwright install`.
-- **E2E against `pnpm dev` is flaky on first visits**: pages compile on demand and a 5-second assertion can expire (the organizer "session that ends mid-visit" test did; it passed on rerun). Use the production build for a clean run.
+- **E2E uses a production build**, not `pnpm dev`. Port 3100 must be free.
 - **`pnpm db:migrate` on an already-migrated database prints Postgres `NOTICE` objects** (`schema "drizzle" already exists, skipping`, `relation … already exists, skipping`). They're not errors; it ends with `Done.`
 - **Worker health reads `stale` right after the worker starts**, until the first 10-minute dispatch completes. It's informational.
 - **Confirmation emails are logged just after the response**, so check a moment later (the driver's `email` waits up to 10s).

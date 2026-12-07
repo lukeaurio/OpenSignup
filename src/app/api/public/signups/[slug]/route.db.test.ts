@@ -133,7 +133,14 @@ describe('GET /api/public/signups/[slug]', () => {
       ].sort(),
     );
     expect(Object.keys(data.settings).sort()).toEqual(
-      ['groupByFieldRefs', 'locale', 'requireEmail', 'sendReminders'].sort(),
+      [
+        'groupByFieldRefs',
+        'locale',
+        'requireEmail',
+        'sendReminders',
+        'showResponseTable',
+        'responseDialog',
+      ].sort(),
     );
     expect(data.fields.length).toBeGreaterThan(0);
     for (const f of data.fields) {

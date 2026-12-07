@@ -51,7 +51,8 @@ export const DraftFieldSchema = z.object({
   choices: boundedArray(DraftChoiceSchema, { max: MAX_CHOICES })
     .nullable()
     .optional()
-    .transform((v) => v ?? undefined),
+    .transform((v) => v ?? undefined)
+    .optional(),
 });
 
 const DraftSlotSchema = z.object({
@@ -72,7 +73,8 @@ export const FullDraftSchema = z.object({
     .string()
     .nullable()
     .optional()
-    .transform((v) => v ?? undefined),
+    .transform((v) => v ?? undefined)
+    .optional(),
 });
 
 /**
@@ -171,7 +173,11 @@ function withoutNullKeys(value: unknown): unknown {
  */
 export const MagicComposeDraftSchema = z.preprocess(
   withoutNullKeys,
-  z.union([RefusalSchema, QuestionsSchema, FullDraftSchema.extend({ questions: z.undefined() })]),
+  z.union([
+    RefusalSchema,
+    QuestionsSchema,
+    FullDraftSchema.extend({ questions: z.undefined().optional() }),
+  ]),
 );
 
 export type MagicComposeDraft = z.infer<typeof FullDraftSchema>;

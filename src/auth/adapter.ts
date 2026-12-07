@@ -13,6 +13,7 @@ import { makeId } from '@/lib/ids';
 import { normalizeEmail } from '@/schemas/common';
 import { toSlug } from '@/lib/slug';
 import { getCurrentRequestAcceptLanguage } from './request-context';
+import { organizerEmailAllowed } from './organizer-access';
 
 function toAdapterUser(row: typeof organizers.$inferSelect): AdapterUser {
   return {
@@ -48,7 +49,12 @@ export function SignupAdapter() {
 
   return {
     ...base,
+    async getSessionAndUser(sessionToken: string) {
+      const result = await base.getSessionAndUser!(sessionToken);
+      return result && organizerEmailAllowed(result.user.email) ? result : null;
+    },
     async getUserByEmail(email: string): Promise<AdapterUser | null> {
+      if (!organizerEmailAllowed(email)) return null;
       const [row] = await db
         .select()
         .from(organizers)
@@ -57,6 +63,7 @@ export function SignupAdapter() {
       return row ? toAdapterUser(row) : null;
     },
     async createUser(user: AdapterUser): Promise<AdapterUser> {
+      if (!organizerEmailAllowed(user.email)) throw new Error('Organizer sign-in is restricted');
       const locale = newOrganizerLocale({
         acceptLanguage: await getCurrentRequestAcceptLanguage(),
         instanceDefault: instanceDefaultLocale(),

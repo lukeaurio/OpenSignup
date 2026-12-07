@@ -1,9 +1,8 @@
-import { and, sql, type SQL } from 'drizzle-orm';
-import { getDb, type Db } from '@/db/client';
+import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
+import { getDb, type Db, type Queryable } from '@/db/client';
 import { activity } from '@/db/schema/activity';
 import { commitments } from '@/db/schema/commitments';
 import { slots } from '@/db/schema/slots';
-import { alreadyRecorded } from '@/lib/activity';
 import { log } from '@/lib/log';
 import { REMINDER_CUTOFF_HOURS } from '@/lib/reminder-eligibility';
 import { REMINDER_LEAD_HOURS } from '@/lib/reminder-lead';
@@ -19,7 +18,13 @@ import {
 } from './notify-rules';
 import { getBoss, type ReminderSendPayload } from './queue';
 import { QUEUES } from './queue-names';
-import { loadDueRow, sendWorkerEmail, workerEmailParts } from './worker-email';
+import {
+  loadDueRow,
+  sendWorkerEmail,
+  withCommitmentEmailLock,
+  workerEmailKey,
+  workerEmailParts,
+} from './worker-email';
 
 /** The reminder lead time as a SQL interval. Fixed for every signup. */
 const leadInterval = sql`make_interval(hours => ${REMINDER_LEAD_HOURS})`;
@@ -141,6 +146,26 @@ export async function selectDueReminders(db: Db): Promise<{ commitmentId: string
   );
 }
 
+/** A due reminder can tell the participant about a move instead of a second email. */
+export async function reminderDueForCommitment(
+  db: Queryable,
+  commitmentId: string,
+): Promise<boolean> {
+  const rows = await joinCommitmentTables(
+    db.select({ commitmentId: commitments.id }).from(commitments).$dynamic(),
+  )
+    .where(
+      and(
+        eq(commitments.id, commitmentId),
+        reminderDueCondition,
+        reminderNotRecorded('reminder.sent'),
+        reminderNotRecorded('reminder.refused'),
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
+}
+
 /** Enqueues one reminders.send job per due commitment. */
 export async function dispatchReminders(): Promise<{ enqueued: number }> {
   const rows = await selectDueReminders(getDb());
@@ -166,57 +191,63 @@ export async function dispatchReminders(): Promise<{ enqueued: number }> {
 }
 
 export async function sendReminderJob(payload: ReminderSendPayload): Promise<void> {
-  const db = getDb();
-  // The scan's own rules, asked again of the row as it is now (see
-  // reminderDueRules): anything that changed while the job waited, from an
-  // archived signup to an unsubscribe to a slot moved later, shows up here as
-  // no row, logged with the rules it failed.
-  const due = await loadDueRow(db, payload.commitmentId, reminderDueRules, {
-    notFound: 'commitment not found for reminder',
-    notDue: 'reminder no longer due; skipping',
+  await withCommitmentEmailLock(getDb(), payload.commitmentId, async (db) => {
+    // The scan's own rules, asked again of the row as it is now (see
+    // reminderDueRules): anything that changed while the job waited, from an
+    // archived signup to an unsubscribe to a slot moved later, shows up here as
+    // no row, logged with the rules it failed.
+    const due = await loadDueRow(db, payload.commitmentId, reminderDueRules, {
+      notFound: 'commitment not found for reminder',
+      notDue: 'reminder no longer due; skipping',
+    });
+    if (!due) return;
+    const { row, to, slotAt } = due;
+
+    // The per-commitment lock makes this check safe across both queues.
+    const stands = reminderStands(
+      { payload: sql`${activity.payload}`, occurredAt: sql`${activity.occurredAt}` },
+      {
+        signupId: sql`${row.signup.id}`,
+        slotId: sql`${row.slot.id}`,
+        slotAt: sql`${slotAt.toISOString()}::timestamptz`,
+      },
+    );
+    // A refusal for this time stops it the same way: the address was refused
+    // for good, and another try would be refused again.
+    const [recorded] = await db
+      .select({ id: activity.id })
+      .from(activity)
+      .where(
+        and(
+          inArray(activity.eventType, ['reminder.sent', 'reminder.refused']),
+          eq(activity.signupId, row.signup.id),
+          sql`(${activity.payload}->>'commitmentId') = ${payload.commitmentId}`,
+          stands,
+        ),
+      )
+      .limit(1);
+    if (recorded) {
+      log.info(
+        { commitmentId: payload.commitmentId },
+        'reminder already sent or refused; skipping',
+      );
+      return;
+    }
+    // The last email the participant got, a reminder, a change email or the
+    // confirmation, was for another slot time, and the organizer moved the slot
+    // to this one since: this reminder says so. A move they were already told
+    // about by a change email reads as a normal reminder, and so does a new
+    // time a field change gave the slot, as for the slot-change email.
+    const changed = await slotMovedSinceTold(db, payload.commitmentId);
+
+    const { props, unsubscribePostUrl } = await workerEmailParts(db, row);
+    const idempotencyKey = await workerEmailKey(db, row, slotAt, 'reminder');
+    await sendWorkerEmail(
+      db,
+      row,
+      slotAt,
+      { sent: 'reminder.sent', refused: 'reminder.refused' },
+      () => sendReminder(to, { ...props, changed }, { unsubscribePostUrl, idempotencyKey }),
+    );
   });
-  if (!due) return;
-  const { row, to, slotAt } = due;
-
-  // Idempotency guard, and the only one: the queue does not dedupe (see
-  // dispatchReminders), so a commitment can have several jobs, and the first
-  // to send records reminder.sent for the rest to find here, standing for the
-  // slot as it is now (see reminderStands). A check, not a lock: it holds only
-  // while a single worker process runs send jobs one at a time. Two worker
-  // processes could each take a job for the same commitment, both find no row
-  // here, and both send, which is why an instance runs exactly one `pnpm
-  // worker`. It also cannot catch an email that went out when recording it
-  // then failed; that job's retry sends it again.
-  const stands = reminderStands(
-    { payload: sql`${activity.payload}`, occurredAt: sql`${activity.occurredAt}` },
-    {
-      signupId: sql`${row.signup.id}`,
-      slotId: sql`${row.slot.id}`,
-      slotAt: sql`${slotAt.toISOString()}::timestamptz`,
-    },
-  );
-  // A refusal for this time stops it the same way: the address was refused
-  // for good, and another try would be refused again.
-  if (
-    (await alreadyRecorded(db, 'reminder.sent', row.signup.id, payload.commitmentId, stands)) ||
-    (await alreadyRecorded(db, 'reminder.refused', row.signup.id, payload.commitmentId, stands))
-  ) {
-    log.info({ commitmentId: payload.commitmentId }, 'reminder already sent or refused; skipping');
-    return;
-  }
-  // The last email the participant got, a reminder, a change email or the
-  // confirmation, was for another slot time, and the organizer moved the slot
-  // to this one since: this reminder says so. A move they were already told
-  // about by a change email reads as a normal reminder, and so does a new
-  // time a field change gave the slot, as for the slot-change email.
-  const changed = await slotMovedSinceTold(db, payload.commitmentId);
-
-  const { props, unsubscribePostUrl } = await workerEmailParts(db, row);
-  await sendWorkerEmail(
-    db,
-    row,
-    slotAt,
-    { sent: 'reminder.sent', refused: 'reminder.refused' },
-    () => sendReminder(to, { ...props, changed }, { unsubscribePostUrl }),
-  );
 }

@@ -27,6 +27,7 @@ import { parseInputSafe } from '@/lib/parse';
 import { requireWorkspaceWrite, type Actor } from '@/lib/policy';
 import { toPublicCommitment, type PublicCommitment } from '@/lib/public-commitment';
 import { responseDialog } from '@/lib/response-dialog-schema';
+import { consentAfterEdit } from '@/lib/public-display-consent';
 import { err, ok, type Result } from '@/lib/result';
 import { editTokenFor, hashToken, idempotencyKeyHash, verifyHash } from '@/lib/token';
 import {
@@ -316,7 +317,7 @@ export async function commitToSlot(
 ): Promise<Result<CommitResult, ServiceError>> {
   const input = parseInputSafe(CommitmentCreateInputSchema, rawInput, COMMITMENT_INPUT_REASONS);
   if (!input.ok) return input;
-  const { email, idempotencyKey, shareNote, ...data } = input.value;
+  const { email, idempotencyKey, shareNote, publicDisplayConsent, ...data } = input.value;
   // The key together with the request as parsed, so it finds an earlier
   // sign-up only when sent again with the same details.
   const keyHash =
@@ -325,13 +326,14 @@ export async function commitToSlot(
       : idempotencyKeyHash(idempotencyKey, {
           ...data,
           ...(shareNote === true ? { shareNote: true } : {}),
+          ...(publicDisplayConsent === true ? { publicDisplayConsent: true } : {}),
           email: email ?? null,
         });
   return commitParticipantToSlot(
     db,
     slotId,
     { email: email ?? null },
-    { ...data, shareNote, idempotencyKeyHash: keyHash },
+    { ...data, shareNote, publicDisplayConsent, idempotencyKeyHash: keyHash },
   );
 }
 
@@ -378,6 +380,7 @@ async function commitParticipantToSlot(
   data: Pick<CommitmentCreateInput, 'notes' | 'quantity'> & {
     name?: string;
     shareNote?: boolean;
+    publicDisplayConsent?: boolean;
     /** The name a move keeps when it sends none: the one its old commitment had. */
     keptName?: string | null;
     idempotencyKeyHash?: string;
@@ -681,6 +684,8 @@ async function commitParticipantToSlot(
         quantity: data.quantity,
         notes: data.notes ?? '',
         shareNote: data.shareNote === true && signupRow.settings.shareResponseNotes === true,
+        publicDisplayConsent:
+          data.publicDisplayConsent === true && signupRow.settings.showResponseTable === true,
         name: data.name ?? data.keptName ?? null,
         editTokenHash: hashToken(editToken),
         idempotencyKeyHash: keyHash,
@@ -723,7 +728,12 @@ export async function getOwnCommitment(
   token: string,
 ): Promise<
   Result<
-    OwnCommitment & { signupSlug: string; signupLocale: string | null; showResponseTable: boolean },
+    OwnCommitment & {
+      signupSlug: string;
+      signupLocale: string | null;
+      showResponseTable: boolean;
+      publicDisplayConsent: boolean;
+    },
     ServiceError
   >
 > {
@@ -757,6 +767,7 @@ export async function getOwnCommitment(
     signupSlug: found.slug,
     signupLocale: found.locale,
     showResponseTable: found.showResponseTable,
+    publicDisplayConsent: found.c.publicDisplayConsent,
   });
 }
 
@@ -839,7 +850,11 @@ export async function listSharedResponseNotes(
 /** The invitation's public table. Never select participant contact details. */
 export function listPublicResponses(db: Db, signupId: string) {
   return db
-    .select({ slotId: commitments.slotId, name: commitmentName, comment: commitments.notes })
+    .select({
+      slotId: commitments.slotId,
+      name: sql<string>`${commitments.name}`,
+      comment: commitments.notes,
+    })
     .from(commitments)
     .innerJoin(
       participants,
@@ -853,6 +868,8 @@ export function listPublicResponses(db: Db, signupId: string) {
         inArray(signups.status, ['open', 'closed']),
         sql`${signups.settings}->'showResponseTable' = 'true'::jsonb`,
         isActiveCommitment,
+        eq(commitments.publicDisplayConsent, true),
+        sql`${commitments.name} is not null`,
       ),
     )
     .orderBy(asc(commitments.createdAt), asc(commitments.id));
@@ -948,6 +965,7 @@ export async function updateOwnCommitment(
             notes: data.notes ?? cancelled.notes,
             shareNote:
               cancelled.shareNote && (data.notes === undefined || data.notes === cancelled.notes),
+            publicDisplayConsent: data.publicDisplayConsent === true,
             quantity: data.quantity ?? cancelled.quantity,
           },
           (payload) => {
@@ -1100,13 +1118,23 @@ export async function updateOwnCommitment(
       }
     }
 
+    const publicDisplayConsent = consentAfterEdit(
+      signupRow.settings.showResponseTable === true,
+      locked,
+      data,
+    );
+    // Legacy responses can lack a name snapshot. Freeze the name that was shown
+    // to the participant before making it public.
+    const name =
+      data.name || locked.name || (publicDisplayConsent ? current.participantName : null);
     const [updated] = await tx
       .update(commitments)
       .set({
         ...(data.notes !== undefined ? { notes: data.notes } : {}),
         ...(data.notes !== undefined && data.notes !== locked.notes ? { shareNote: false } : {}),
         ...(data.quantity !== undefined ? { quantity: data.quantity } : {}),
-        ...(data.name ? { name: data.name } : {}),
+        ...(name !== locked.name ? { name } : {}),
+        publicDisplayConsent,
         updatedAt: new Date(),
       })
       .where(and(eq(commitments.id, commitmentId), isActiveCommitment))

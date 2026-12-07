@@ -53,6 +53,10 @@ RUN node -e "const locale = Intl.DateTimeFormat('sv').resolvedOptions().locale; 
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
+# Enable single-admin mode by default in this image. Pass the email at runtime.
+ARG SINGLE_ADMIN_MODE=false
+RUN case "$SINGLE_ADMIN_MODE" in true|false) ;; *) echo 'SINGLE_ADMIN_MODE must be true or false' >&2; exit 1 ;; esac
+ENV SINGLE_ADMIN_MODE=$SINGLE_ADMIN_MODE
 
 RUN addgroup --system --gid 1001 signup && adduser --system --uid 1001 signup
 

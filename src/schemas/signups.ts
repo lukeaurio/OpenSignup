@@ -67,7 +67,7 @@ export const SignupSettingsSchema = z
     /** Only the initial response dialog; raw writes are checked by the service. */
     responseDialog: ResponseDialogSchema.optional().catch(undefined),
   })
-  .default({});
+  .prefault({});
 
 export type SignupSettings = z.infer<typeof SignupSettingsSchema>;
 
@@ -151,9 +151,7 @@ export const SignupCreateInputSchema = z.object({
   // none is listed or indexed. 'unlisted', the only value a signup has, is still
   // accepted so existing callers that send it keep working; any other value is
   // refused rather than stored, so a caller is not told it took effect.
-  visibility: z
-    .literal('unlisted', { errorMap: () => ({ message: VISIBILITY_UNCHANGEABLE }) })
-    .optional(),
+  visibility: z.literal('unlisted', { error: VISIBILITY_UNCHANGEABLE }).optional(),
   settings: SignupSettingsSchema,
 });
 
@@ -171,8 +169,12 @@ export const SignupCopyInputSchema = z
   .strict();
 
 export const SignupUpdateInputSchema = SignupCreateInputSchema.partial().extend({
+  // Zod 4 applies defaults even inside .optional().
+  description: SignupCreateInputSchema.shape.description.unwrap().optional(),
+  tags: TagsSchema.unwrap().optional(),
+  settings: SignupSettingsSchema.unwrap().optional(),
   /** `null` clears the closing time; omitted leaves it alone. */
   closesAt: z.string().datetime().nullable().optional(),
   // Refused outright on update, 'unlisted' included: there is nothing to change.
-  visibility: z.undefined({ errorMap: () => ({ message: VISIBILITY_UNCHANGEABLE }) }).optional(),
+  visibility: z.undefined({ error: VISIBILITY_UNCHANGEABLE }).optional(),
 });

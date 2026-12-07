@@ -14,6 +14,7 @@ const row: Commitment = {
   quantity: 1,
   notes: '',
   shareNote: false,
+  publicDisplayConsent: false,
   name: 'Pat Example',
   customFieldValues: {},
   editTokenHash: 'deadbeef',
@@ -58,7 +59,13 @@ describe('PUBLIC_COMMITMENT_FIELDS', () => {
   // see it, then add it to PUBLIC_COMMITMENT_FIELDS or to this list.
   // `name` goes out as `participantName`, from `getOwnCommitment`, which falls
   // back to the participant's on a sign-up made before commitments kept one.
-  const SERVER_ONLY_FIELDS = ['editTokenHash', 'idempotencyKeyHash', 'name', 'shareNote'];
+  const SERVER_ONLY_FIELDS = [
+    'editTokenHash',
+    'idempotencyKeyHash',
+    'name',
+    'shareNote',
+    'publicDisplayConsent',
+  ];
 
   it('covers every commitments column but the server-only ones', () => {
     const columns = Object.keys(getTableColumns(commitments));

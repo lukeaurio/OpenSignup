@@ -20,6 +20,7 @@ export const CommitmentCreateInputSchema = z.object({
   email: ParticipantEmailSchema,
   notes: z.string().max(NOTES_MAX_LENGTH).optional(),
   shareNote: z.boolean().optional(),
+  publicDisplayConsent: z.boolean().optional(),
   quantity: z.number().int().positive().max(QUANTITY_MAX).default(1),
   /**
    * Random, made by the client for one sign-up and sent again with any retry
@@ -37,6 +38,7 @@ export type CommitmentCreateInput = z.infer<typeof CommitmentCreateInputSchema>;
 export const CommitmentUpdateInputSchema = z.object({
   name: NameSchema.optional(),
   notes: z.string().max(NOTES_MAX_LENGTH).optional(),
+  publicDisplayConsent: z.boolean().optional(),
   quantity: z.number().int().positive().max(QUANTITY_MAX).optional(),
   swapToSlotId: idOf('slot').optional(),
 });
@@ -54,7 +56,7 @@ export type CommitmentUpdateInput = z.infer<typeof CommitmentUpdateInputSchema>;
  */
 export const COMMITMENT_INPUT_REASONS = {
   name: { too_small: 'name_required', too_big: 'name_too_long' },
-  email: { invalid_string: 'email_invalid', too_big: 'email_invalid' },
+  email: { invalid_format: 'email_invalid', too_big: 'email_invalid' },
   notes: { too_big: 'notes_too_long' },
   quantity: {
     too_small: 'quantity_too_small',
