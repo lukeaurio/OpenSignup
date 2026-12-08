@@ -62,6 +62,7 @@
       "notesRequired": "Anmerkung (Pflichtfeld)",
       "required": "Pflichtfeld",
       "publicResponseNotice": "Ich bin damit einverstanden, dass mein Name und meine Anmerkung für alle mit dem Link zur Liste sichtbar sind.",
+      "responseTableMenuNotice": "Wenn du dich einträgst, teilst du deinen Namen und deine Anmerkung mit allen, die den Link zur Liste haben. Deine E-Mail-Adresse wird nicht angezeigt.",
       "spots": "Plätze"
     },
     "defaults": {
@@ -412,7 +413,11 @@
       },
       "showResponseTable": {
         "label": "Tabelle mit Einträgen auf der Einladung anzeigen",
-        "help": "Wer den Link hat, kann Namen und Anmerkungen sehen, die Teilnehmende teilen möchten. Einträge bleiben privat, solange die Teilnehmenden der Weitergabe nicht zustimmen. Die Tabelle zeigt keine E-Mail-Adressen."
+        "help": "Wer den Link hat, kann geteilte Namen und Anmerkungen sehen. Normalerweise entscheiden Teilnehmende selbst, ob sie ihre Angaben teilen. Die Tabelle zeigt keine E-Mail-Adressen.",
+        "menuMode": "Als gemeinsame Speisekarte nutzen",
+        "menuModeHelp": "Wenn die Tabelle eingeschaltet ist, weist das Formular neue Teilnehmende darauf hin, dass sie mit ihrem Eintrag Namen und Anmerkung teilen. Ein eigenes Häkchen zum Teilen ist nicht nötig.",
+        "includeEarlier": "Auch bisher private Einträge anzeigen",
+        "includeEarlierHelp": "Beide Einstellungen oben müssen eingeschaltet sein. Alle mit dem Link sehen frühere Namen und Anmerkungen, auch wenn sie nicht geteilt wurden. Prüfe vor dem Speichern, ob die Anmerkungen private Angaben enthalten."
       },
       "responseDialog": {
         "title": "Dialog zum Eintragen",

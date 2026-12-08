@@ -13,7 +13,7 @@ import { pageMetadata } from '@/lib/seo';
 import { LegalHeader } from '../legal-header';
 
 /** When this page's text last changed, as YYYY-MM-DD. */
-const PAGE_UPDATED = '2026-12-03';
+const PAGE_UPDATED = '2026-12-08';
 
 export const metadata: Metadata = pageMetadata({
   path: '/terms',
@@ -120,8 +120,11 @@ export default function TermsPage() {
         <p>
           If you choose to share a note, other people who have signed up can read what you write. If
           the organizer enables the response table and you choose to share publicly, anyone with the
-          signup link can see your name and comment. Leave out anything private, including other
-          people&apos;s details.
+          signup link can see your name and comment. When the organizer uses the table as a shared
+          menu, the form tells you that submitting shares these details without a separate checkbox.
+          If you organize a shared menu and choose to include earlier private responses, tell those
+          participants before sharing their names and comments and review both for private details.
+          Leave out anything private, including other people&apos;s details.
         </p>
         <p>
           What you arrange through a signup is between you and its organizer. We provide the tool.

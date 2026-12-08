@@ -189,7 +189,12 @@ export async function saveSignupSettingsAction(signupId: string, formData: FormD
       settings.theme = typeof theme === 'string' ? theme : '';
     }
   }
-  for (const key of ['shareResponseNotes', 'showResponseTable']) {
+  for (const key of [
+    'shareResponseNotes',
+    'showResponseTable',
+    'responseTableMenuMode',
+    'responseTableIncludeEarlier',
+  ]) {
     if (formData.has(`${key}Shown`)) {
       const value = formData.get(key) === 'on';
       if (String(value) !== formData.get(`${key}Shown`)) {

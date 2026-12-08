@@ -125,13 +125,25 @@ describe('Settings Save: sparse theme patch', () => {
     });
   });
 
-  it('saves the invitation table independently of participant-only note sharing', async () => {
-    const form = formWith({ showResponseTableShown: 'false', showResponseTable: 'on' });
+  it('saves the menu settings without changing participant-only sharing', async () => {
+    const form = formWith({
+      showResponseTableShown: 'false',
+      showResponseTable: 'on',
+      responseTableMenuModeShown: 'false',
+      responseTableMenuMode: 'on',
+      responseTableIncludeEarlierShown: 'false',
+      responseTableIncludeEarlier: 'on',
+    });
     await expect(saveSignupSettingsAction('sig_1', form)).rejects.toThrow(
       `redirect to ${settingsPath}?saved=1`,
     );
     expect(mocks.updateSignup).toHaveBeenCalledWith(mocks.db, mocks.actor, 'sig_1', {
-      settings: { requireEmail: false, showResponseTable: true },
+      settings: {
+        requireEmail: false,
+        showResponseTable: true,
+        responseTableMenuMode: true,
+        responseTableIncludeEarlier: true,
+      },
     });
   });
 });

@@ -65,6 +65,7 @@ declare const messages: {
       "notesRequired": "Notes (required)",
       "required": "required",
       "publicResponseNotice": "I agree to show my name and comment to anyone with the signup link.",
+      "responseTableMenuNotice": "By signing up, you share your name and comment with anyone who has the signup link. Your email address is not shown.",
       "spots": "Spots"
     },
     "defaults": {
@@ -415,7 +416,11 @@ declare const messages: {
       },
       "showResponseTable": {
         "label": "Show response table on the invitation",
-        "help": "Anyone with the link can see names and comments that participants choose to share. Responses stay private unless the participant opts in. The table does not show email addresses."
+        "help": "Anyone with the link can see shared names and comments. By default, participants choose whether to share. The table does not show email addresses.",
+        "menuMode": "Use as a shared menu",
+        "menuModeHelp": "When the table is on, new sign-ups share their name and comment after seeing a notice, without a separate sharing checkbox.",
+        "includeEarlier": "Include earlier private responses",
+        "includeEarlierHelp": "Requires both settings above. Anyone with the link can see earlier names and comments, even if they were not shared. Review the comments for private details before saving."
       },
       "responseDialog": {
         "title": "Response dialog",

@@ -83,6 +83,7 @@ interface CommitDialogProps {
   responseDialog?: ResponseDialog;
   shareResponseNotes?: boolean;
   showResponseTable?: boolean;
+  responseTableMenuMode?: boolean;
   /**
    * Whether "You're in." ends with a line saying they could make a signup of
    * their own, decided when the page rendered. The line leads to the home
@@ -162,10 +163,12 @@ export default function CommitDialog({
   responseDialog = {},
   shareResponseNotes = false,
   showResponseTable = false,
+  responseTableMenuMode = false,
   invite,
   openOnLoad = false,
 }: CommitDialogProps) {
   const router = useRouter();
+  const showMenuNotice = showResponseTable && responseTableMenuMode;
   // Its text, from the messages the page gives ClientMessages in the signup's
   // language: COMMIT_DIALOG_NAMESPACES (./client-namespaces.ts) lists them.
   const t = useTranslations('participant.dialog');
@@ -316,7 +319,7 @@ export default function CommitDialog({
       email: email || undefined,
       notes: notes || undefined,
       ...(shareResponseNotes && data.get('shareNote') === 'on' ? { shareNote: true } : {}),
-      ...(showResponseTable && data.get('publicDisplayConsent') === 'on'
+      ...(showMenuNotice || (showResponseTable && data.get('publicDisplayConsent') === 'on')
         ? { publicDisplayConsent: true }
         : {}),
       // Unlimited slots and slots down to one spot take one per form submission.
@@ -675,7 +678,7 @@ export default function CommitDialog({
                 </p>
               )}
             </div>
-            {showResponseTable ? (
+            {showResponseTable && !showMenuNotice ? (
               <label className="flex items-start gap-2 text-sm">
                 <input type="checkbox" name="publicDisplayConsent" />
                 {tFields('publicResponseNotice')}
@@ -735,6 +738,11 @@ export default function CommitDialog({
                 ) : null}
               </FormError>
             ) : null}
+            {showMenuNotice ? (
+              <p id={`${emailHelpId}-menu`} className="text-sm text-ink-muted">
+                {tFields('responseTableMenuNotice')}
+              </p>
+            ) : null}
             <div className="flex gap-3 pt-2">
               <button
                 type="button"
@@ -747,6 +755,7 @@ export default function CommitDialog({
               <button
                 type="submit"
                 disabled={submitting}
+                aria-describedby={showMenuNotice ? `${emailHelpId}-menu` : undefined}
                 className="flex-1 rounded-lg bg-brand px-4 py-3 text-sm font-medium text-white transition hover:bg-brand-hover disabled:opacity-50"
               >
                 {submitting ? t('signingUp') : t('confirm')}

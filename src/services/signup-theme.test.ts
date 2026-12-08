@@ -399,20 +399,57 @@ describe('signup response sharing service boundary', () => {
     expect(fx.set).not.toHaveBeenCalled();
   });
 
-  it('requires an admin to publish the invitation response table', async () => {
-    const fx = fixture();
-    const input = { title: 'Potluck', settings: { showResponseTable: true } };
+  it.each(['showResponseTable', 'responseTableMenuMode'])(
+    'requires an admin to set %s',
+    async (key) => {
+      const fx = fixture();
+      const input = { title: 'Potluck', settings: { [key]: true } };
+      await expect(
+        createSignup(fx.db, organizer('editor'), 'ws_theme', input, { template }),
+      ).rejects.toMatchObject({ serviceError: { code: 'forbidden' } });
+      await expect(
+        updateSignup(fx.db, organizer('editor'), 'sig_theme', input),
+      ).rejects.toMatchObject({ serviceError: { code: 'forbidden' } });
+      expect(fx.values).not.toHaveBeenCalled();
+      expect(fx.set).not.toHaveBeenCalled();
+      expect(await updateSignup(fx.db, organizer('admin'), 'sig_theme', input)).toMatchObject({
+        ok: true,
+        value: { settings: { [key]: true } },
+      });
+    },
+  );
+
+  it('guards the earlier-response override and refuses a caller-supplied cutoff', async () => {
+    const fx = fixture({ showResponseTable: true });
+    const update = (settings: object) =>
+      updateSignup(fx.db, organizer('owner'), 'sig_theme', { settings });
     await expect(
-      createSignup(fx.db, organizer('editor'), 'ws_theme', input, { template }),
+      updateSignup(fx.db, organizer('editor'), 'sig_theme', {
+        settings: { responseTableIncludeEarlier: true },
+      }),
     ).rejects.toMatchObject({ serviceError: { code: 'forbidden' } });
-    await expect(
-      updateSignup(fx.db, organizer('editor'), 'sig_theme', input),
-    ).rejects.toMatchObject({ serviceError: { code: 'forbidden' } });
-    expect(fx.values).not.toHaveBeenCalled();
+    for (const settings of [
+      { responseTableIncludeEarlier: true },
+      { responseTableIncludeEarlier: 'true' },
+      { responseTableEarlierBefore: 9999999999999 },
+    ]) {
+      expect(await update(settings)).toMatchObject({ ok: false, error: { code: 'invalid_input' } });
+    }
     expect(fx.set).not.toHaveBeenCalled();
-    expect(await updateSignup(fx.db, organizer('admin'), 'sig_theme', input)).toMatchObject({
-      ok: true,
-      value: { settings: { showResponseTable: true } },
-    });
+  });
+
+  it('removes the earlier-response cutoff when menu mode or the table is turned off', async () => {
+    for (const key of ['responseTableMenuMode', 'showResponseTable']) {
+      const fx = fixture({
+        showResponseTable: true,
+        responseTableMenuMode: true,
+        responseTableEarlierBefore: 1796750000000,
+      });
+      const result = await updateSignup(fx.db, organizer('owner'), 'sig_theme', {
+        settings: { [key]: false },
+      });
+      expect(result.ok).toBe(true);
+      expect(fx.stored().settings).not.toHaveProperty('responseTableEarlierBefore');
+    }
   });
 });

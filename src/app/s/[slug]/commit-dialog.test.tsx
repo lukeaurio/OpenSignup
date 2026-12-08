@@ -79,6 +79,7 @@ describe('<CommitDialog /> sheet', () => {
     responseDialog,
     shareResponseNotes = false,
     showResponseTable = false,
+    responseTableMenuMode = false,
     invite = true,
     wrapper = englishMessages(COMMIT_DIALOG_NAMESPACES),
     trigger = /^Sign up for /,
@@ -93,6 +94,7 @@ describe('<CommitDialog /> sheet', () => {
     responseDialog?: ResponseDialog;
     shareResponseNotes?: boolean;
     showResponseTable?: boolean;
+    responseTableMenuMode?: boolean;
     /** Whether "You're in." ends with the line under Done, as the page decides. */
     invite?: boolean;
     /** What gives the sheet its messages: the page's, in English, unless a test says. */
@@ -118,6 +120,7 @@ describe('<CommitDialog /> sheet', () => {
         responseDialog={responseDialog}
         shareResponseNotes={shareResponseNotes}
         showResponseTable={showResponseTable}
+        responseTableMenuMode={responseTableMenuMode}
         invite={invite}
       />,
       { wrapper },
@@ -138,6 +141,39 @@ describe('<CommitDialog /> sheet', () => {
     expect(consent).toBeChecked();
     fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Sam' } });
     expect(consent).not.toBeChecked();
+  });
+
+  it.each([true, false])('only shares on menu submission if the table is on (%s)', async (on) => {
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => ({
+      ok: true,
+      json: async () => ({
+        data: { commitment: { id: 'com_1' }, editUrl: 'https://example.test/edit' },
+      }),
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      openSheet({ showResponseTable: on, responseTableMenuMode: true });
+      const name = await screen.findByLabelText('Your name', {}, settle);
+      expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+      fireEvent.change(name, { target: { value: 'Sam' } });
+      fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'sam@example.test' } });
+      const submit = screen.getByRole('button', { name: 'Confirm' });
+      if (on) {
+        expect(submit).toHaveAccessibleDescription(
+          /you share your name and comment with anyone who has the signup link/,
+        );
+      } else {
+        expect(submit).not.toHaveAccessibleDescription();
+      }
+      fireEvent.click(submit);
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+      const body = JSON.parse(String(fetchMock.mock.calls[0]![1].body));
+      if (on) expect(body).toHaveProperty('publicDisplayConsent', true);
+      else expect(body).not.toHaveProperty('publicDisplayConsent');
+      await screen.findByRole('button', { name: 'Done' }, settle);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('only sends explicit sharing consent, and resets it when the sheet closes', async () => {

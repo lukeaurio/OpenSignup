@@ -46,6 +46,8 @@ export default async function SettingsTab({ params, searchParams }: PageParams) 
   const requireEmail = requiresEmail(sig.settings);
   const shareResponseNotes = sig.settings.shareResponseNotes === true;
   const showResponseTable = sig.settings.showResponseTable === true;
+  const responseTableMenuMode = sig.settings.responseTableMenuMode === true;
+  const includeEarlier = typeof sig.settings.responseTableEarlierBefore === 'number';
   // The field reminders count from, or null when the slots have no date.
   const { dateField } = findReminderFields(sig.settings, sig.fields);
   const reminders = dateField ? { on: sendsReminders(sig.settings), label: dateField.label } : null;
@@ -88,7 +90,7 @@ export default async function SettingsTab({ params, searchParams }: PageParams) 
           value it was shown with, so Save sends only what changed
           (`saveSignupSettingsAction`). */}
       <form
-        key={`${requireEmail}-${current ?? ''}-${preset ?? 'custom'}-${shareResponseNotes}-${showResponseTable}`}
+        key={`${requireEmail}-${current ?? ''}-${preset ?? 'custom'}-${shareResponseNotes}-${showResponseTable}-${responseTableMenuMode}-${includeEarlier}`}
         action={saveSignupSettingsAction.bind(null, id)}
         className="flex flex-col gap-4 rounded-xl border border-surface-sunk bg-white p-6"
       >
@@ -185,6 +187,42 @@ export default async function SettingsTab({ params, searchParams }: PageParams) 
             </label>
             <p id="show-response-table-help" className="text-sm text-ink-muted">
               {t('showResponseTable.help')}
+            </p>
+            <input
+              type="hidden"
+              name="responseTableMenuModeShown"
+              value={String(responseTableMenuMode)}
+            />
+            <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+              <input
+                type="checkbox"
+                name="responseTableMenuMode"
+                defaultChecked={responseTableMenuMode}
+                aria-describedby="response-table-menu-help"
+                className="h-4 w-4 accent-brand"
+              />
+              {t('showResponseTable.menuMode')}
+            </label>
+            <p id="response-table-menu-help" className="text-sm text-ink-muted">
+              {t('showResponseTable.menuModeHelp')}
+            </p>
+            <input
+              type="hidden"
+              name="responseTableIncludeEarlierShown"
+              value={String(includeEarlier)}
+            />
+            <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+              <input
+                type="checkbox"
+                name="responseTableIncludeEarlier"
+                defaultChecked={includeEarlier}
+                aria-describedby="response-table-earlier-help"
+                className="h-4 w-4 accent-brand"
+              />
+              {t('showResponseTable.includeEarlier')}
+            </label>
+            <p id="response-table-earlier-help" className="text-sm text-ink-muted">
+              {t('showResponseTable.includeEarlierHelp')}
             </p>
           </section>
         ) : null}

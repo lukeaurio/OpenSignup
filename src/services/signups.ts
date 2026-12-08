@@ -80,6 +80,12 @@ function checkGroupByRefs(
   );
 }
 
+function invalidEarlierMenuSetting(message: string) {
+  return err(
+    serviceError('invalid_input', message, { field: 'settings.responseTableIncludeEarlier' }),
+  );
+}
+
 /**
  * A signup's language must be one that has shipped to participants, since its
  * pages and emails follow it. Only a language the caller sends is checked: a
@@ -188,9 +194,18 @@ export async function createSignup(
   }
   if (
     Object.hasOwn(sentSettings, 'shareResponseNotes') ||
-    Object.hasOwn(sentSettings, 'showResponseTable')
+    Object.hasOwn(sentSettings, 'showResponseTable') ||
+    Object.hasOwn(sentSettings, 'responseTableMenuMode') ||
+    Object.hasOwn(sentSettings, 'responseTableIncludeEarlier') ||
+    Object.hasOwn(sentSettings, 'responseTableEarlierBefore')
   ) {
     requireWorkspaceAdmin(actor, workspaceId);
+  }
+  if (
+    Object.hasOwn(sentSettings, 'responseTableIncludeEarlier') ||
+    Object.hasOwn(sentSettings, 'responseTableEarlierBefore')
+  ) {
+    return invalidEarlierMenuSetting('earlier responses can only be included after creation');
   }
 
   const input = parseInputSafe(SignupCreateInputSchema, rawInput, SIGNUP_INPUT_REASONS);
@@ -448,8 +463,22 @@ export async function updateSignup(
         if (!dialog.ok) return dialog;
       }
     }
-    if (Object.hasOwn(sent, 'shareResponseNotes') || Object.hasOwn(sent, 'showResponseTable')) {
+    const setEarlier = Object.hasOwn(sent, 'responseTableIncludeEarlier');
+    const includeEarlier = sent.responseTableIncludeEarlier;
+    if (
+      Object.hasOwn(sent, 'shareResponseNotes') ||
+      Object.hasOwn(sent, 'showResponseTable') ||
+      Object.hasOwn(sent, 'responseTableMenuMode') ||
+      setEarlier ||
+      Object.hasOwn(sent, 'responseTableEarlierBefore')
+    ) {
       requireWorkspaceAdmin(actor, row.workspaceId);
+    }
+    if (
+      Object.hasOwn(sent, 'responseTableEarlierBefore') ||
+      (setEarlier && typeof includeEarlier !== 'boolean')
+    ) {
+      return invalidEarlierMenuSetting('set responseTableIncludeEarlier to true or false');
     }
     if (isObject(rawInput) && isObject(rawInput.settings)) {
       // The anchor stays out of the merge, so below it is only ever what the
@@ -472,8 +501,17 @@ export async function updateSignup(
     // stale client must not be able to strand every slot_at on a column that
     // is gone.
     let mergedSettings: StoredSignupSettings = prevSettings;
+    let startEarlierMenu = false;
     let fields: SlotFieldDefinition[] = [];
     if (data.settings !== undefined) {
+      const menuOn =
+        data.settings.showResponseTable === true && data.settings.responseTableMenuMode === true;
+      if (includeEarlier === true && !menuOn) {
+        return invalidEarlierMenuSetting('enable the response table and shared menu first');
+      }
+      if (!menuOn || includeEarlier === false) delete data.settings.responseTableEarlierBefore;
+      startEarlierMenu =
+        includeEarlier === true && data.settings.responseTableEarlierBefore === undefined;
       fields = await listFieldsForSignup(tx, signupId);
       const anchor = chooseAnchorRef(
         data.settings.reminderFromFieldRef,
@@ -518,7 +556,15 @@ export async function updateSignup(
         ...(data.closesAt !== undefined
           ? { closesAt: data.closesAt ? new Date(data.closesAt) : null }
           : {}),
-        ...(data.settings !== undefined ? { settings: mergedSettings } : {}),
+        ...(data.settings !== undefined
+          ? {
+              // Compare against response write times from the same database clock.
+              settings: startEarlierMenu
+                ? sql`jsonb_set(${JSON.stringify(mergedSettings)}::jsonb, '{responseTableEarlierBefore}',
+                    to_jsonb(extract(epoch from clock_timestamp()) * 1000))`
+                : mergedSettings,
+            }
+          : {}),
         updatedAt: new Date(),
       })
       .where(eq(signups.id, signupId))

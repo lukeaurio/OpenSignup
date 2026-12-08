@@ -62,6 +62,7 @@
       "notesRequired": "Kommentar (obligatoriskt)",
       "required": "obligatoriskt",
       "publicResponseNotice": "Jag samtycker till att mitt namn och min kommentar visas för alla som har länken till anmälningslistan.",
+      "responseTableMenuNotice": "När du anmäler dig delar du ditt namn och din kommentar med alla som har länken till anmälningslistan. Din e-postadress visas inte.",
       "spots": "Platser"
     },
     "defaults": {
@@ -351,7 +352,11 @@
       },
       "showResponseTable": {
         "label": "Visa en tabell med anmälningar på inbjudan",
-        "help": "Alla som har länken kan se de namn och kommentarer som deltagarna väljer att dela. Anmälningar hålls privata om deltagaren inte väljer att dela dem. Tabellen visar inte e-postadresser."
+        "help": "Alla som har länken kan se delade namn och kommentarer. I vanliga fall väljer deltagarna själva om de vill dela. Tabellen visar inte e-postadresser.",
+        "menuMode": "Använd som gemensam meny",
+        "menuModeHelp": "När tabellen visas får nya deltagare veta att de delar sitt namn och sin kommentar när de anmäler sig, utan att behöva kryssa i en särskild ruta för delning.",
+        "includeEarlier": "Visa även tidigare privata anmälningar",
+        "includeEarlierHelp": "Båda inställningarna ovan måste vara på. Alla med länken kan se tidigare namn och kommentarer, även om de inte har delats. Kontrollera att kommentarerna inte innehåller privata uppgifter innan du sparar."
       },
       "responseDialog": {
         "title": "Dialog för anmälan",

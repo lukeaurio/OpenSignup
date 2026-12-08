@@ -122,6 +122,8 @@ const settingsShape = SignupSettingsSchema.unwrap().omit({
   responseDialog: true,
   shareResponseNotes: true,
   showResponseTable: true,
+  responseTableMenuMode: true,
+  responseTableEarlierBefore: true,
 }).shape;
 type WithoutDefaults<T extends z.ZodRawShape> = {
   [K in keyof T]: T[K] extends z.ZodDefault<infer Inner> ? Inner : T[K];

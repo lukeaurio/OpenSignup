@@ -7,7 +7,7 @@ import { PRIVACY_ADDITIONS } from '@/lib/privacy-additions';
 import { formatDay, LegalHeader } from '../legal-header';
 
 /** When this page's own text last changed, as YYYY-MM-DD. */
-const PAGE_UPDATED = '2026-12-05';
+const PAGE_UPDATED = '2026-12-08';
 
 /** The heading an instance's own sections go under (src/lib/privacy-additions.ts). */
 const ADDED_HEADING = 'Added on this site';
@@ -114,7 +114,10 @@ export default function PrivacyPage() {
           <li>
             If the organizer enables the response table and you choose to share publicly, anyone
             with the signup link can see your display name and comment while your response is
-            active. Your email address is not included in the table.
+            active. On a shared menu, the form tells you that signing up shares those details, with
+            no separate checkbox. The organizer can also include earlier private responses in a
+            shared menu. The table does not include your email field, but it shows anything you type
+            into your name or comment.
           </li>
           <li>
             A record of what happens to your sign-up, such as when it is made, changed or cancelled,

@@ -208,16 +208,31 @@ describe('Settings tab: sharing response notes', () => {
     expect(input.form?.elements.namedItem('shareResponseNotesShown')).toHaveValue('false');
     const table = screen.getByRole('checkbox', { name: 'Show response table on the invitation' });
     expect(table).not.toBeChecked();
-    expect(table).toHaveAccessibleDescription(
-      /Responses stay private unless the participant opts in/,
+    expect(table).toHaveAccessibleDescription(/participants choose whether to share/);
+    const menu = screen.getByRole('checkbox', { name: 'Use as a shared menu' });
+    expect(menu).not.toBeChecked();
+    expect(menu).toHaveAccessibleDescription(/without a separate sharing checkbox/);
+    const earlier = screen.getByRole('checkbox', { name: 'Include earlier private responses' });
+    expect(earlier).not.toBeChecked();
+    expect(earlier).toHaveAccessibleDescription(
+      /Anyone with the link can see earlier names and comments/,
     );
   });
 
   it('shows the saved choice', async () => {
-    stored.settings = { shareResponseNotes: true };
+    stored.settings = {
+      shareResponseNotes: true,
+      showResponseTable: true,
+      responseTableMenuMode: true,
+      responseTableEarlierBefore: 1796750000000,
+    };
     await renderTab();
     expect(document.querySelector('[name="shareResponseNotes"]')).toBeChecked();
     expect(document.querySelector('[name="shareResponseNotesShown"]')).toHaveValue('true');
+    expect(screen.getByRole('checkbox', { name: 'Use as a shared menu' })).toBeChecked();
+    expect(
+      screen.getByRole('checkbox', { name: 'Include earlier private responses' }),
+    ).toBeChecked();
   });
 
   it.each(['editor', 'viewer', null] as const)('hides the control from %s', async (role) => {
@@ -226,6 +241,8 @@ describe('Settings tab: sharing response notes', () => {
     expect(document.querySelector('[name="shareResponseNotes"]')).not.toBeInTheDocument();
     expect(document.querySelector('[name="shareResponseNotesShown"]')).not.toBeInTheDocument();
     expect(document.querySelector('[name="showResponseTable"]')).not.toBeInTheDocument();
+    expect(document.querySelector('[name="responseTableMenuMode"]')).not.toBeInTheDocument();
+    expect(document.querySelector('[name="responseTableIncludeEarlier"]')).not.toBeInTheDocument();
   });
 });
 

@@ -689,6 +689,7 @@ async function commitParticipantToSlot(
         name: data.name ?? data.keptName ?? null,
         editTokenHash: hashToken(editToken),
         idempotencyKeyHash: keyHash,
+        updatedAt: sql`clock_timestamp()`,
       })
       .returning();
     if (!row) return err(serviceError('internal', 'commit insert failed'));
@@ -852,7 +853,7 @@ export function listPublicResponses(db: Db, signupId: string) {
   return db
     .select({
       slotId: commitments.slotId,
-      name: sql<string>`${commitments.name}`,
+      name: commitmentName,
       comment: commitments.notes,
     })
     .from(commitments)
@@ -868,8 +869,14 @@ export function listPublicResponses(db: Db, signupId: string) {
         inArray(signups.status, ['open', 'closed']),
         sql`${signups.settings}->'showResponseTable' = 'true'::jsonb`,
         isActiveCommitment,
-        eq(commitments.publicDisplayConsent, true),
-        sql`${commitments.name} is not null`,
+        or(
+          and(eq(commitments.publicDisplayConsent, true), sql`${commitments.name} is not null`),
+          // An edit or move after the cutoff needs its own consent again.
+          sql`(${signups.settings}->'responseTableMenuMode' = 'true'::jsonb
+            AND extract(epoch from ${commitments.updatedAt}) * 1000 <
+              CASE WHEN jsonb_typeof(${signups.settings}->'responseTableEarlierBefore') = 'number'
+                THEN (${signups.settings}->>'responseTableEarlierBefore')::numeric END)`,
+        ),
       ),
     )
     .orderBy(asc(commitments.createdAt), asc(commitments.id));
@@ -1135,7 +1142,7 @@ export async function updateOwnCommitment(
         ...(data.quantity !== undefined ? { quantity: data.quantity } : {}),
         ...(name !== locked.name ? { name } : {}),
         publicDisplayConsent,
-        updatedAt: new Date(),
+        updatedAt: sql`clock_timestamp()`,
       })
       .where(and(eq(commitments.id, commitmentId), isActiveCommitment))
       .returning();

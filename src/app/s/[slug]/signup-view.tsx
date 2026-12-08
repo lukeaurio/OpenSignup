@@ -73,6 +73,7 @@ type SignupViewProps = SignupViewCommonProps &
         mode: 'live';
         sharedNotes?: { slotId: string; note: string }[];
         publicResponses?: PublicResponse[];
+        responseTableMenuMode?: boolean;
         /**
          * The slot whose sign-up form opens as the page loads, from the
          * page's address (`SIGN_UP_SLOT_PARAM`). Ignored unless that slot
@@ -401,6 +402,9 @@ export function SignupViewBody(props: SignupViewProps) {
                             responseDialog={props.responseDialog}
                             shareResponseNotes={!publicResponses && props.shareResponseNotes}
                             showResponseTable={publicResponses !== undefined}
+                            responseTableMenuMode={
+                              props.mode === 'live' && props.responseTableMenuMode
+                            }
                             sendsReminder={willSendReminder({
                               sendReminders: signup.sendReminders,
                               slotAt: slot.slotAt ? new Date(slot.slotAt) : null,

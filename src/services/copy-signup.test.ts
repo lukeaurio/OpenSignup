@@ -81,11 +81,18 @@ describe('copySignup protected settings', () => {
       title: 'Original',
       description: '',
       tags: [],
-      settings,
+      settings: {
+        ...settings,
+        responseTableMenuMode: true,
+        responseTableEarlierBefore: 1796750000000,
+      },
     } as never);
 
     expect((await copySignup(db, actor(role), 'sig_1', {})).ok).toBe(true);
     expect(vi.mocked(createSignup).mock.calls[0]?.[3]).toMatchObject({ settings });
+    const copied = (vi.mocked(createSignup).mock.calls[0]?.[3] as { settings: object }).settings;
+    expect(copied).not.toHaveProperty('responseTableMenuMode');
+    expect(copied).not.toHaveProperty('responseTableEarlierBefore');
   });
 
   it('copies sparse settings for an editor without adding protected keys', async () => {

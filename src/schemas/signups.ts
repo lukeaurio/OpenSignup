@@ -27,6 +27,9 @@ export const SignupSettingsSchema = z
     allowNotes: z.boolean().default(true),
     shareResponseNotes: z.boolean().default(false),
     showResponseTable: z.boolean().optional(),
+    responseTableMenuMode: z.boolean().optional(),
+    /** Server-set epoch milliseconds for the shared menu's one-time inclusion. */
+    responseTableEarlierBefore: z.number().positive().optional().catch(undefined),
     showWhoSignedUp: z.boolean().default(true),
     /**
      * The most spots one participant (one email address on this signup) may

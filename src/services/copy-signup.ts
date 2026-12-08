@@ -116,6 +116,9 @@ export async function copySignup(
     })),
   };
   const settings = copiedSettings(source.settings, fields);
+  // A shared menu needs a fresh choice from the organizer of each signup.
+  delete settings.responseTableMenuMode;
+  delete settings.responseTableEarlierBefore;
   if (workspaceRole(actor, workspaceId) === 'editor') {
     delete settings.theme;
     delete settings.responseDialog;

@@ -52,15 +52,31 @@ connector's `update_signup`. Participant sign-up requests can send
 
 In the signup's **Settings**, enable **Show response table on the invitation**
 and choose **Save**. People may choose to show their name and comment publicly
-when signing up. The box starts unchecked, and signing up does not require it.
-Anyone with the link can see responses whose participants opted in. Older
-responses remain private. The tables do not include the email field.
+when signing up. By default the box starts unchecked, and signing up does not
+require it. Anyone with the link can see responses participants share. The
+tables do not include the email field.
 If you set a note label in **Customize response dialog**, the table uses it
 instead of **Comments**. For example, use **Name of dish / Allergens**.
 
 This setting is off by default and is available to workspace owners and admins.
 While it is on, the table replaces the member-only note list. Turning it off
 hides the tables.
+
+For a potluck, also enable **Use as a shared menu** and save. New participants
+see, before they confirm, that anyone with the link can read their name and
+comment. Confirming shares those fields without a separate checkbox. To show
+earlier private responses too, enable **Include earlier private responses**.
+Review the earlier names and comments and let participants know before saving.
+Anyone with the link, including people it is forwarded to, can see those
+responses. The email field is not shown, but the name and comment are displayed
+as entered.
+
+The override covers active responses already made when you enable it. It
+does not change their saved sharing choice. Turning it off or turning off
+menu mode removes responses shown only by the override. Turning off menu
+mode also restores the checkbox for new sign-ups. Participants can unshare
+from their edit link by saving with the sharing box unchecked. Copies start
+with menu mode and the override off.
 Changing a name or comment, or moving to another slot, makes that response
 private unless the participant explicitly agrees again. Public display consent
 is separate from sharing a note with confirmed participants.
@@ -69,6 +85,10 @@ The public signup API exposes `settings.showResponseTable` and
 `settings.responseDialog`. Sign-up and edit requests can send
 `publicDisplayConsent: true` to opt in while the table is enabled. Missing
 consent never opts a response in. An edit can send `false` to withdraw it.
+Workspace owners and admins can set `settings.responseTableMenuMode` and
+update `settings.responseTableIncludeEarlier` over the organizer REST API.
+The latter requires the response table and menu mode to be on. The server
+records the cutoff; the API does not accept a caller-supplied cutoff.
 
 When upgrading to migration `0018`, stop traffic to every old web instance
 before reopening invitations. Older app versions do not check consent, even

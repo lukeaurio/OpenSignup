@@ -391,6 +391,49 @@ describe('shared response notes (db)', () => {
     expect(moved.ok).toBe(true);
     expect(await listPublicResponses(fx.db, signupId)).toEqual([]);
   });
+
+  it('includes only responses from before the override and does not rewrite consent', async () => {
+    const { signupId, slotId } = await makeOpenSignupWithSlot(fx, 'Shared menu');
+    const earlier = await commitToSlot(fx.db, slotId, {
+      name: 'Pat',
+      email: 'menu-earlier@example.test',
+      notes: 'Soup',
+    });
+    if (!earlier.ok) throw new Error(earlier.error.message);
+    const enable = await updateSignup(fx.db, fx.actor, signupId, {
+      settings: { showResponseTable: true, responseTableMenuMode: true },
+    });
+    expect(enable.ok).toBe(true);
+    expect(await listPublicResponses(fx.db, signupId)).toEqual([]);
+    const include = async (value: boolean) =>
+      updateSignup(fx.db, fx.actor, signupId, { settings: { responseTableIncludeEarlier: value } });
+    expect((await include(true)).ok).toBe(true);
+    const later = await commitToSlot(fx.db, slotId, {
+      name: 'Sam',
+      email: 'menu-later@example.test',
+      notes: 'Salad',
+    });
+    expect(later.ok).toBe(true);
+    expect((await include(true)).ok).toBe(true);
+    expect(await listPublicResponses(fx.db, signupId)).toEqual([
+      { slotId, name: 'Pat', comment: 'Soup' },
+    ]);
+    const id = earlier.value.commitment.id;
+    const token = earlier.value.editToken;
+    expect(await getOwnCommitment(fx.db, id, token)).toMatchObject({
+      ok: true,
+      value: { publicDisplayConsent: false },
+    });
+    expect((await include(false)).ok).toBe(true);
+    expect(await listPublicResponses(fx.db, signupId)).toEqual([]);
+    expect((await include(true)).ok).toBe(true);
+    expect((await updateOwnCommitment(fx.db, id, token, { publicDisplayConsent: false })).ok).toBe(
+      true,
+    );
+    expect(await listPublicResponses(fx.db, signupId)).toEqual([
+      { slotId, name: 'Sam', comment: 'Salad' },
+    ]);
+  });
 });
 
 describe('updateOwnCommitment swap (db)', () => {

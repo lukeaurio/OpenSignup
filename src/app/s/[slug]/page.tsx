@@ -192,6 +192,7 @@ export default async function PublicSignupPage({ params, searchParams }: PagePro
           ownCommitments={ownCommitments}
           sharedNotes={sharedNotes}
           publicResponses={publicResponses}
+          responseTableMenuMode={sig.settings.responseTableMenuMode === true}
           openSlotId={openSlotId}
         />
       </main>

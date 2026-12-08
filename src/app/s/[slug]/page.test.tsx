@@ -2,7 +2,7 @@
 
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { OTHER_LANGUAGE, OTHER_LOCALE, TEST_LOCALES } from '@/i18n/testing/locales';
 import { ship, shipOnlyEnglish } from '@/i18n/testing/ship';
 import { serviceError } from '@/lib/errors';
@@ -258,6 +258,16 @@ describe('invitation response table', () => {
     await renderPage();
     expect(screen.getByText('No responses yet.')).toBeVisible();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('passes the saved menu mode from the invitation to the sign-up dialog', async () => {
+    storeSignup({ settings: { showResponseTable: true, responseTableMenuMode: true } });
+    request.listResponses.mockResolvedValue([]);
+    await renderPage();
+    fireEvent.click(screen.getByRole('button', { name: /^Sign up for / }));
+    const confirm = await screen.findByRole('button', { name: 'Confirm' });
+    expect(confirm).toHaveAccessibleDescription(/you share your name and comment/);
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
   });
 
   it('shows the same table to returning participants instead of the member-only notes', async () => {
